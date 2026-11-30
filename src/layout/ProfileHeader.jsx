@@ -296,7 +296,7 @@ const ProfileHeader = () => {
                 <ProtectedAction module="customer" action="AddPayment">
                   <button
                     onClick={() => {
-                      navigate("/add/payment");
+                      navigate("/add/payment", { state: { userId: id } });
                       setIsMenuOpen(false);
                     }}
                     className="w-full text-left px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-3"

@@ -3,7 +3,43 @@ import { useParams, useNavigate } from "react-router-dom";
 import { FaEllipsisV, FaEye, FaEdit, FaTrashAlt } from "react-icons/fa";
 import { toast } from "react-hot-toast";
 import { getUserFullDetails } from "../../service/user"; 
+import { updatePendingPayment } from "../../service/payment";
 import ProtectedAction from "../../components/ProtectedAction"; 
+
+const BASE_URL = import.meta.env.VITE_BASE_URL;
+const getToken = () => localStorage.getItem("token");
+
+// Update any payment (Pending or Completed) — calls PATCH /payment/:id/pending for Pending,
+// PUT /payment/:id for Completed (fields: PaymentMode, PaymentDate, transactionNo, comment)
+const updateAnyPayment = async (payment, editForm) => {
+  if (payment.paymentStatus === "Pending") {
+    return updatePendingPayment(payment._id, {
+      amountToBePaid: Number(editForm.amountToBePaid),
+      paymentMode: editForm.paymentMode,
+      paymentDate: editForm.paymentDate,
+      transactionNo: editForm.transactionNo,
+      comment: editForm.comment,
+      fullPaid: editForm.fullPaid,
+    });
+  }
+  // Completed payment — only update editable meta fields
+  const res = await fetch(`${BASE_URL}/payment/${payment._id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: JSON.stringify({
+      PaymentMode: editForm.paymentMode,
+      PaymentDate: editForm.paymentDate ? new Date(editForm.paymentDate).toISOString() : undefined,
+      transactionNo: editForm.transactionNo,
+      comment: editForm.comment,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok || data.status === false) throw new Error(data.message || "Failed to update payment");
+  return data;
+};
 
 const UserPayments = () => {
   const { id } = useParams();
@@ -11,6 +47,9 @@ const UserPayments = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [openMenuId, setOpenMenuId] = useState(null);
+  const [editingPayment, setEditingPayment] = useState(null);
+  const [editForm, setEditForm] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -53,16 +92,48 @@ const UserPayments = () => {
   };
 
   const handleViewReceipt = (paymentId) => {
-  navigate(`/payment/receipt/${id}/${paymentId}`);
-  setOpenMenuId(null);
-};
-
-  const handleEditPayment = (paymentId) => {
-    navigate(`/payments/edit/${paymentId}`, { state: { userId: id } });
+    navigate(`/payment/receipt/${id}/${paymentId}`);
     setOpenMenuId(null);
   };
 
+  // ── Edit: open popup prefilled for ANY payment status ──
+  const handleEditPayment = (payment) => {
+    const date = new Date(payment.PaymentDate || payment.createdAt);
+    const dateValue = Number.isNaN(date.getTime())
+      ? ""
+      : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+          date.getDate()
+        ).padStart(2, "0")}`;
+    setEditingPayment(payment);
+    setEditForm({
+      amountToBePaid: String(payment.amountToBePaid ?? ""),
+      paymentMode: payment.PaymentMode || "",
+      paymentDate: dateValue,
+      transactionNo: payment.transactionNo || "",
+      comment: payment.comment || "",
+      fullPaid: Boolean(payment.fullPaid),
+    });
+    setOpenMenuId(null);
+  };
 
+  const handleEditSubmit = async (event) => {
+    event.preventDefault();
+    if (!editingPayment || !editForm) return;
+
+    setSavingEdit(true);
+    try {
+      await updateAnyPayment(editingPayment, editForm);
+      const updatedData = await getUserFullDetails(id);
+      if (updatedData.status) setData(updatedData);
+      setEditingPayment(null);
+      setEditForm(null);
+      toast.success("Payment updated successfully");
+    } catch (error) {
+      toast.error(error.message || "Failed to update payment");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const handleDeletePayment = (paymentId) => {
     if (window.confirm("Are you sure you want to delete this payment?")) {
@@ -185,17 +256,20 @@ const UserPayments = () => {
                           className="absolute right-0 top-10 z-50 bg-white border rounded shadow-lg w-48 py-1"
                         >
                           <ProtectedAction module="payment" action="ViewReceipt">
-                            <button
-                              onClick={() => handleViewReceipt(pay._id)}
-                              className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                            >
-                              <FaEye className="mr-2 text-blue-600" /> View Receipt
-                            </button>
+                            {pay.paymentStatus === "Completed" && (
+                              <button
+                                onClick={() => handleViewReceipt(pay._id)}
+                                className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                              >
+                                <FaEye className="mr-2 text-blue-600" /> View Receipt
+                              </button>
+                            )}
                           </ProtectedAction>
 
-                          {/* <ProtectedAction module="payment" action="editReceipt">
+                          {/* ── Edit button on ALL payments (Pending + Completed) ── */}
+                          {/* <ProtectedAction module="payment" action="EditReceipt">
                             <button
-                              onClick={() => handleEditPayment(pay._id)}
+                              onClick={() => handleEditPayment(pay)}
                               className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                             >
                               <FaEdit className="mr-2 text-blue-600" /> Edit
@@ -223,6 +297,136 @@ const UserPayments = () => {
       ) : (
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-10 text-center text-gray-500">
           No payment records found for this user.
+        </div>
+      )}
+
+      {/* ── Edit Payment Modal ── */}
+      {editingPayment && editForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <form
+            onSubmit={handleEditSubmit}
+            className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl"
+          >
+            <h3 className="mb-1 text-lg font-semibold text-gray-800">
+              Edit Payment
+            </h3>
+            <p className="mb-5 text-sm text-gray-500">
+              Receipt: <strong>{editingPayment.ReceiptNo}</strong> &nbsp;|&nbsp;
+              Status:{" "}
+              <span
+                className={`font-semibold ${
+                  editingPayment.paymentStatus === "Completed"
+                    ? "text-green-600"
+                    : "text-yellow-600"
+                }`}
+              >
+                {editingPayment.paymentStatus}
+              </span>
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {/* Amount — only editable for Pending */}
+              <label className="text-sm font-medium text-gray-700">
+                Amount
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  required
+                  disabled={editingPayment.paymentStatus === "Completed"}
+                  value={editForm.amountToBePaid}
+                  onChange={(event) =>
+                    setEditForm({ ...editForm, amountToBePaid: event.target.value })
+                  }
+                  className={`mt-1 w-full rounded border border-gray-300 px-3 py-2 ${
+                    editingPayment.paymentStatus === "Completed"
+                      ? "bg-gray-100 cursor-not-allowed"
+                      : ""
+                  }`}
+                />
+                {editingPayment.paymentStatus === "Completed" && (
+                  <span className="text-xs text-gray-400">Cannot change amount on Completed payment</span>
+                )}
+              </label>
+              <label className="text-sm font-medium text-gray-700">
+                Payment mode
+                <input
+                  type="text"
+                  required
+                  value={editForm.paymentMode}
+                  onChange={(event) =>
+                    setEditForm({ ...editForm, paymentMode: event.target.value })
+                  }
+                  className="mt-1 w-full rounded border border-gray-300 px-3 py-2"
+                />
+              </label>
+              <label className="text-sm font-medium text-gray-700">
+                Payment date
+                <input
+                  type="date"
+                  required
+                  value={editForm.paymentDate}
+                  onChange={(event) =>
+                    setEditForm({ ...editForm, paymentDate: event.target.value })
+                  }
+                  className="mt-1 w-full rounded border border-gray-300 px-3 py-2"
+                />
+              </label>
+              <label className="text-sm font-medium text-gray-700">
+                Transaction / cheque number
+                <input
+                  type="text"
+                  value={editForm.transactionNo}
+                  onChange={(event) =>
+                    setEditForm({ ...editForm, transactionNo: event.target.value })
+                  }
+                  className="mt-1 w-full rounded border border-gray-300 px-3 py-2"
+                />
+              </label>
+            </div>
+            <label className="mt-4 block text-sm font-medium text-gray-700">
+              Comment
+              <textarea
+                rows={3}
+                value={editForm.comment}
+                onChange={(event) =>
+                  setEditForm({ ...editForm, comment: event.target.value })
+                }
+                className="mt-1 w-full rounded border border-gray-300 px-3 py-2"
+              />
+            </label>
+            {editingPayment.paymentStatus === "Pending" && (
+              <label className="mt-4 flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={editForm.fullPaid}
+                  onChange={(event) =>
+                    setEditForm({ ...editForm, fullPaid: event.target.checked })
+                  }
+                />
+                Full amount to be paid
+              </label>
+            )}
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={() => {
+                  setEditingPayment(null);
+                  setEditForm(null);
+                }}
+                className="rounded border border-gray-300 px-4 py-2 text-gray-700 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className="rounded bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                {savingEdit ? "Saving..." : "Save changes"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
