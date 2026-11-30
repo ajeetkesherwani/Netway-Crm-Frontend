@@ -530,7 +530,6 @@ export default function AddPayment() {
             }
         };
         loadAllUsers();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [location.state]);
 
     // Search filter
@@ -661,33 +660,27 @@ export default function AddPayment() {
         formData.append("comments", comments || "");
         formData.append("fullPaid", fullPaid);
         formData.append("sms", sms);
+        formData.append("paymentDate", paymentDate.toISOString());
 
         if (file) {
             formData.append("imageProof", file);
         }
 
-        console.log("Submitting payment for user ID:", selectedUser._id);
-        console.log("FormData contents:", {
-            amountToBePaid: finalAmt,
-            paymentMode,
-            transactionNo,
-            comments,
-            fullPaid,
-            sms,
-            file: file ? file.name : null,
-        });
-
         try {
-            const result = await addWalletPayment(selectedUser._id, formData);
-            console.log("Success response:", result);
-            setSuccess("Payment recorded successfully!");
-            setTimeout(clearForm, 2000);
+            await addWalletPayment(selectedUser._id, formData);
+            setSuccess("Payment added and wallet updated successfully!");
+            window.setTimeout(() => {
+                if (location.state?.userId) {
+                    navigate(`/user/profile/${location.state.userId}/payment`);
+                } else {
+                    navigate("/pending/payment");
+                }
+            }, 900);
         } catch (err) {
-            console.error("Submission error:", err);
             const msg =
                 err.response?.data?.message ||
                 err.message ||
-                "Submission failed - check console";
+                "Failed to add pending payment";
             setError(msg);
         } finally {
             setLoading(false);

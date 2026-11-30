@@ -56,6 +56,40 @@ export const getFilteredPayments = async (queryString = "") => {
   };
 };
 
+export const receivePayment = async (paymentId, payload) => {
+  const res = await fetch(`${BASE_URL}/payment/${paymentId}/receive`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await res.json();
+  if (!res.ok || data.status === false) {
+    throw new Error(data.message || "Failed to confirm payment");
+  }
+  return data;
+};
+
+export const updatePendingPayment = async (paymentId, payload) => {
+  const res = await fetch(`${BASE_URL}/payment/${paymentId}/pending`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await res.json();
+  if (!res.ok || data.status === false) {
+    throw new Error(data.message || "Failed to update pending payment");
+  }
+  return data;
+};
+
 export const getPaymentReceiptDetails = async (userId, receiptId) => {
   try {
     const res = await fetch(
