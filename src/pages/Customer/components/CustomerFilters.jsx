@@ -290,6 +290,27 @@ export default function CustomerFilters({ filters, setSearchParams }) {
           )}
         </div>
 
+        <DatePicker
+          selected={
+            filters.packageExpiryDate
+              ? new Date(`${filters.packageExpiryDate}T00:00:00`)
+              : null
+          }
+          onChange={(date) =>
+            updateParam(
+              "packageExpiryDate",
+              date
+                ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+                : ""
+            )
+          }
+          minDate={new Date(new Date().setHours(0, 0, 0, 0))}
+          placeholderText="Package Expiry Date"
+          dateFormat="yyyy-MM-dd"
+          className="border p-1 rounded w-full"
+          isClearable
+        />
+
       </div>
 
       {/* 🔹 SEARCH & RESET BUTTONS */}

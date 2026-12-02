@@ -11,7 +11,7 @@ import {
   UserIcon,
   DollarLineIcon,
   TaskIcon,
-  UserCircleIcon,
+  // UserCircleIcon,
   GroupIcon,
   CheckLineIcon,
   BoxIconLine,
@@ -336,15 +336,15 @@ const AppSidebar: React.FC = () => {
     //   });
 
     // ⚙️ Config
-    const configSubItems = [];
-    if (permissions.configlist?.Listing)
-      configSubItems.push({ name: "Config List", path: "/config/list" });
-    if (configSubItems.length > 0)
-      generatedNavItems.push({
-        name: "Config List",
-        icon: <FileIcon />,
-        subItems: configSubItems,
-      });
+    // const configSubItems = [];
+    // if (permissions.configlist?.Listing)
+    //   configSubItems.push({ name: "Config List", path: "/config/list" });
+    // if (configSubItems.length > 0)
+    //   generatedNavItems.push({
+    //     name: "Config List",
+    //     icon: <FileIcon />,
+    //     subItems: configSubItems,
+    //   });
 
 
 // 📦 Stock Management (Including Stock Category)

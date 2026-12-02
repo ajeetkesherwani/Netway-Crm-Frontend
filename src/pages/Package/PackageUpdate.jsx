@@ -982,7 +982,7 @@ export default function PackageUpdate() {
         </div>
 
         {/* SAC Code */}
-        <div>
+        {/* <div>
           <label className="block font-medium text-gray-700 mb-1">SAC Code</label>
           <input
             type="text"
@@ -992,7 +992,7 @@ export default function PackageUpdate() {
             placeholder="Optional"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
           />
-        </div>
+        </div> */}
 
         {/* From Date */}
         <div>
@@ -1019,7 +1019,7 @@ export default function PackageUpdate() {
         </div>
 
           {/* Server Type */}
-          <div>
+          {/* <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Server Type
             </label>
@@ -1033,7 +1033,7 @@ export default function PackageUpdate() {
               <option value="Ipacct">Ipacct</option>
               <option value="H8">H8</option>
             </select>
-          </div>
+          </div> */}
 
           {/* Package ID */}
           <div>
@@ -1065,7 +1065,7 @@ export default function PackageUpdate() {
         </div>
 
         {/* Offer Price */}
-        <div>
+        {/* <div>
           <label className="block font-medium text-gray-700 mb-1">Offer Price</label>
           <input
             type="number"
@@ -1076,7 +1076,7 @@ export default function PackageUpdate() {
             step="0.01"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
           />
-        </div>
+        </div> */}
 
         {/* Bill Type */}
         <div>

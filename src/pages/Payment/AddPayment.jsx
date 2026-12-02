@@ -668,13 +668,11 @@ export default function AddPayment() {
 
         try {
             await addWalletPayment(selectedUser._id, formData);
-            setSuccess("Payment added and wallet updated successfully!");
+            setSuccess(
+                "Payment saved as pending. Confirm it from Pending Payments to update the wallet."
+            );
             window.setTimeout(() => {
-                if (location.state?.userId) {
-                    navigate(`/user/profile/${location.state.userId}/payment`);
-                } else {
-                    navigate("/pending/payment");
-                }
+                navigate("/pending/payment");
             }, 900);
         } catch (err) {
             const msg =

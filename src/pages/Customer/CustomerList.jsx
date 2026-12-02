@@ -41,6 +41,13 @@ const dashboardPeriodLabels = {
   year: "This Year",
 };
 
+const getDateKey = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+};
+
 export default function UserList() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -79,9 +86,19 @@ export default function UserList() {
     lco: searchParams.get("lco") || "",
     cafUploaded: searchParams.get("cafUploaded") || "",
     serverType: searchParams.get("serverType") || "",
+    packageExpiryDate: searchParams.get("packageExpiryDate") || "",
     dashboardActivity,
     dashboardPeriod,
   };
+
+  const displayedUsers = filters.packageExpiryDate
+    ? users.filter(
+        (user) =>
+          getDateKey(
+            user.currentPlan?.expiryDate || user.renewalPlan?.expiryDate
+          ) === filters.packageExpiryDate
+      )
+    : users;
 
   const debouncedSearch = useDebounce(filters.searchQuery, 500);
 
@@ -246,13 +263,11 @@ export default function UserList() {
 
   return (
     <div className="p-6">
-      {!isRenewalCalendarList && (
-        <CustomerFilters
-          filters={filters}
-          setSearchParams={setSearchParams}
-          onAreaChange={handleAreaChange}
-        />
-      )}
+      <CustomerFilters
+        filters={filters}
+        setSearchParams={setSearchParams}
+        onAreaChange={handleAreaChange}
+      />
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
         <div>
@@ -285,11 +300,26 @@ export default function UserList() {
                 return;
               }
 
-              const exportData = users.map((user, index) => ({
+              const exportData = displayedUsers.map((user, index) => ({
                 "S.No": index + 1,
                 Name: user.generalInformation?.name || "-",
                 Email: user.generalInformation?.email || "-",
                 Phone: user.generalInformation?.phone || "-",
+                "Current Plan":
+                  user.currentPlan?.packageName ||
+                  user.renewalPlan?.planName ||
+                  "-",
+                "Package End Date":
+                  user.currentPlan?.expiryDate || user.renewalPlan?.expiryDate
+                    ? new Date(
+                        user.currentPlan?.expiryDate ||
+                          user.renewalPlan?.expiryDate
+                      ).toLocaleDateString("en-IN")
+                  : "",
+                "Due Balance":
+                  Number(user.walletBalance) < 0
+                    ? `₹${Number(user.walletBalance).toFixed(2)}`
+                    : "",
                 Address:
                   user.addressDetails?.permanentAddress?.addressine1 ||
                   user.addressDetails?.installationAddress?.addressLine1 ||
@@ -320,12 +350,13 @@ export default function UserList() {
                 { wch: 25 },  // Name
                 { wch: 30 },  // Email
                 { wch: 15 },  // Phone
+                { wch: 25 },  // Current Plan
+                { wch: 18 },  // Package End Date
+                { wch: 15 },  // Due Balance
                 { wch: 40 },  // Address
                 { wch: 15 },  // City
                 { wch: 10 },  // Pincode
                 { wch: 10 },  // Status
-                { wch: 20 },  // Package Name
-                { wch: 15 },  // Package Amount
                 { wch: 15 },  // Connection Type
                 { wch: 15 },  // Service Opted
                 { wch: 15 },  // Created Date
@@ -359,7 +390,7 @@ export default function UserList() {
           )}
         </div>
       </div>
-      {users.length === 0 ? (
+      {displayedUsers.length === 0 ? (
         <p className="text-gray-500">No users found.</p>
       ) : (
         <>
@@ -372,6 +403,9 @@ export default function UserList() {
                   <th className="px-[2px] py-[2px] text-left">Name</th>
                   <th className="px-[2px] py-[2px] text-left">Email</th>
                   <th className="px-[2px] py-[2px] text-left">Phone</th>
+                  <th className="px-[2px] py-[2px] text-left">Current Plan</th>
+                  <th className="px-[2px] py-[2px] text-left">Package End Date</th>
+                  <th className="px-[2px] py-[2px] text-left">Due Balance</th>
                   <th className="px-[2px] py-[2px] text-left">Address</th>
                   <th className="px-[2px] py-[2px] text-left">Status</th>
                   {!isDeletedDashboardList && (
@@ -381,7 +415,7 @@ export default function UserList() {
               </thead>
 
               <tbody className="divide-y divide-gray-200">
-                {users.map((user, index) => (
+                {displayedUsers.map((user, index) => (
                   <tr key={user._id} className="hover:bg-gray-50">
                     <td className="px-[2px] py-[2px]">{index + 1}</td>
 
@@ -406,6 +440,35 @@ export default function UserList() {
                     <td className="px-[2px] py-[2px]">
                       {user.generalInformation?.phone}
                     </td>
+
+                    <td className="px-[2px] py-[2px]">
+                      {user.currentPlan?.packageName ||
+                        user.renewalPlan?.planName ||
+                        "--"}
+                    </td>
+
+                    <td className="px-[2px] py-[2px]">
+                      {user.currentPlan?.expiryDate ||
+                      user.renewalPlan?.expiryDate
+                        ? new Date(
+                            user.currentPlan?.expiryDate ||
+                              user.renewalPlan?.expiryDate
+                          ).toLocaleDateString("en-IN")
+                        : "--"}
+                    </td>
+                    <td className="px-[2px] py-[2px]">
+  {Number(user.walletBalance) < 0 ? (
+    <span className="bg-red-100 text-red-700 font-semibold px-2 py-1 rounded">
+      ₹{Math.abs(Number(user.walletBalance)).toFixed(2)}
+    </span>
+  ) : "--"}
+</td>
+
+                    {/* <td className="px-[2px] py-[2px]">
+                      {Number(user.walletBalance) < 0
+                        ? `₹${Number(user.walletBalance).toFixed(2)}`
+                        : "--"}
+                    </td> */}
 
                     <td className="px-[2px] py-[2px]">
                       {user.addressDetails?.permanentAddress?.addressine1 ||

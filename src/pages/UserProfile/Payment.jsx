@@ -9,8 +9,7 @@ import ProtectedAction from "../../components/ProtectedAction";
 const BASE_URL = import.meta.env.VITE_BASE_URL;
 const getToken = () => localStorage.getItem("token");
 
-// Update any payment (Pending or Completed) — calls PATCH /payment/:id/pending for Pending,
-// PUT /payment/:id for Completed (fields: PaymentMode, PaymentDate, transactionNo, comment)
+// Update pending receipts through the pending endpoint and completed receipts through the payment endpoint.
 const updateAnyPayment = async (payment, editForm) => {
   if (payment.paymentStatus === "Pending") {
     return updatePendingPayment(payment._id, {
@@ -30,6 +29,7 @@ const updateAnyPayment = async (payment, editForm) => {
       Authorization: `Bearer ${getToken()}`,
     },
     body: JSON.stringify({
+      amountToBePaid: Number(editForm.amountToBePaid),
       PaymentMode: editForm.paymentMode,
       PaymentDate: editForm.paymentDate ? new Date(editForm.paymentDate).toISOString() : undefined,
       transactionNo: editForm.transactionNo,
@@ -266,15 +266,14 @@ const UserPayments = () => {
                             )}
                           </ProtectedAction>
 
-                          {/* ── Edit button on ALL payments (Pending + Completed) ── */}
-                          {/* <ProtectedAction module="payment" action="EditReceipt">
+                          <ProtectedAction module="payment" action="EditReceipt">
                             <button
                               onClick={() => handleEditPayment(pay)}
                               className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                             >
                               <FaEdit className="mr-2 text-blue-600" /> Edit
                             </button>
-                          </ProtectedAction> */}
+                          </ProtectedAction>
 
                           <ProtectedAction module="payment" action="DeleteReceipt">
                             <button
@@ -324,7 +323,6 @@ const UserPayments = () => {
               </span>
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
-              {/* Amount — only editable for Pending */}
               <label className="text-sm font-medium text-gray-700">
                 Amount
                 <input
@@ -332,20 +330,12 @@ const UserPayments = () => {
                   min="0.01"
                   step="0.01"
                   required
-                  disabled={editingPayment.paymentStatus === "Completed"}
                   value={editForm.amountToBePaid}
                   onChange={(event) =>
                     setEditForm({ ...editForm, amountToBePaid: event.target.value })
                   }
-                  className={`mt-1 w-full rounded border border-gray-300 px-3 py-2 ${
-                    editingPayment.paymentStatus === "Completed"
-                      ? "bg-gray-100 cursor-not-allowed"
-                      : ""
-                  }`}
+                  className="mt-1 w-full rounded border border-gray-300 px-3 py-2"
                 />
-                {editingPayment.paymentStatus === "Completed" && (
-                  <span className="text-xs text-gray-400">Cannot change amount on Completed payment</span>
-                )}
               </label>
               <label className="text-sm font-medium text-gray-700">
                 Payment mode
