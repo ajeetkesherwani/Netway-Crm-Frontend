@@ -18,6 +18,7 @@ const updateAnyPayment = async (payment, editForm) => {
       paymentDate: editForm.paymentDate,
       transactionNo: editForm.transactionNo,
       comment: editForm.comment,
+      transactionType: editForm.transactionType,
       fullPaid: editForm.fullPaid,
     });
   }
@@ -34,6 +35,7 @@ const updateAnyPayment = async (payment, editForm) => {
       PaymentDate: editForm.paymentDate ? new Date(editForm.paymentDate).toISOString() : undefined,
       transactionNo: editForm.transactionNo,
       comment: editForm.comment,
+      transactionType: editForm.transactionType,
     }),
   });
   const data = await res.json();
@@ -111,6 +113,11 @@ const UserPayments = () => {
       walletCreditedAmount: Number(
         payment.walletCreditedAmount ?? payment.amountToBePaid ?? 0
       ),
+      transactionType:
+        payment.transactionType || payment.walletCreditedType || "Credit",
+      walletCreditedType:
+        payment.walletCreditedType || payment.transactionType || "Credit",
+      walletAdjustmentEffect: Number(payment.walletAdjustmentEffect || 0),
       paymentMode: payment.PaymentMode || "",
       paymentDate: dateValue,
       transactionNo: payment.transactionNo || "",
@@ -158,8 +165,9 @@ const UserPayments = () => {
   const payments = data?.payments || [];
   const projectedWalletBalance = editForm
     ? Number(editForm.walletBalance || 0) +
-      Number(editForm.amountToBePaid || 0) -
-      Number(editForm.walletCreditedAmount || 0)
+      Number(editForm.amountToBePaid || 0) *
+        (editForm.transactionType === "Debit" ? -1 : 1) -
+      Number(editForm.walletAdjustmentEffect || 0)
     : 0;
 
   return (
@@ -340,6 +348,19 @@ const UserPayments = () => {
                   value={`₹${Number(editForm.walletBalance || 0).toLocaleString("en-IN")}`}
                   className="mt-1 w-full rounded border border-gray-300 bg-gray-50 px-3 py-2"
                 />
+              </label>
+              <label className="text-sm font-medium text-gray-700">
+                Type
+                <select
+                  value={editForm.transactionType}
+                  onChange={(event) =>
+                    setEditForm({ ...editForm, transactionType: event.target.value })
+                  }
+                  className="mt-1 w-full rounded border border-gray-300 px-3 py-2"
+                >
+                  <option value="Credit">Credit</option>
+                  <option value="Debit">Debit</option>
+                </select>
               </label>
               <label className="text-sm font-medium text-gray-700">
                 Wallet Balance After Save
