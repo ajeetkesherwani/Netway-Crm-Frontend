@@ -459,7 +459,7 @@ export default function UserList() {
                     <td className="px-[2px] py-[2px]">
   {Number(user.walletBalance) < 0 ? (
     <span className="bg-red-100 text-red-700 font-semibold px-2 py-1 rounded">
-      ₹{Math.abs(Number(user.walletBalance)).toFixed(2)}
+      ₹-{Math.abs(Number(user.walletBalance)).toFixed(2)}
     </span>
   ) : "--"}
 </td>

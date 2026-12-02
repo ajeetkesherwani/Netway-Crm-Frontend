@@ -64,8 +64,9 @@ export default function PendingPaymentList() {
   const currentPayments = payments.slice(startIndex, startIndex + itemsPerPage);
   const projectedWalletBalance = editForm
     ? Number(editForm.walletBalance || 0) +
-      Number(editForm.amountToBePaid || 0) -
-      Number(editForm.walletCreditedAmount || 0)
+      Number(editForm.amountToBePaid || 0) *
+        (editForm.transactionType === "Debit" ? -1 : 1) -
+      Number(editForm.walletAdjustmentEffect || 0)
     : 0;
 
   const handleNext = () => {
@@ -122,6 +123,11 @@ export default function PendingPaymentList() {
       walletCreditedAmount: Number(
         payment.walletCreditedAmount ?? payment.amountToBePaid ?? 0
       ),
+      transactionType:
+        payment.transactionType || payment.walletCreditedType || "Credit",
+      walletCreditedType:
+        payment.walletCreditedType || payment.transactionType || "Credit",
+      walletAdjustmentEffect: Number(payment.walletAdjustmentEffect || 0),
       paymentMode: payment.PaymentMode || "",
       paymentDate: dateValue,
       transactionNo: payment.transactionNo || "",
@@ -143,6 +149,7 @@ export default function PendingPaymentList() {
         transactionNo: editForm.transactionNo,
         comment: editForm.comment,
         fullPaid: editForm.fullPaid,
+        transactionType: editForm.transactionType,
       });
       toast.success("Payment updated");
       setEditingPayment(null);
@@ -387,6 +394,19 @@ export default function PendingPaymentList() {
                   value={`₹${Number(editForm.walletBalance || 0).toLocaleString("en-IN")}`}
                   className="mt-1 w-full rounded border border-gray-300 bg-gray-50 px-3 py-2"
                 />
+              </label>
+              <label className="text-sm font-medium text-gray-700">
+                Type
+                <select
+                  value={editForm.transactionType}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, transactionType: e.target.value })
+                  }
+                  className="mt-1 w-full rounded border border-gray-300 px-3 py-2"
+                >
+                  <option value="Credit">Credit</option>
+                  <option value="Debit">Debit</option>
+                </select>
               </label>
               <label className="text-sm font-medium text-gray-700">
                 Wallet Balance After Save
