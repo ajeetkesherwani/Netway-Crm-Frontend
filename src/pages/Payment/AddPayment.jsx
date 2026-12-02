@@ -669,7 +669,7 @@ export default function AddPayment() {
         try {
             await addWalletPayment(selectedUser._id, formData);
             setSuccess(
-                "Payment saved as pending. Confirm it from Pending Payments to update the wallet."
+                "Payment saved as pending and the wallet was updated. Accept it from Pending Payments to mark it received."
             );
             window.setTimeout(() => {
                 navigate("/pending/payment");

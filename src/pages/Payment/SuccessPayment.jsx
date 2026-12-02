@@ -342,9 +342,9 @@ export default function CompletePaymentList() {
         "Username": user.username || "—",
         "Name": user.name || "N/A",
         "Invoice No": item.ReceiptNo || "—",
-        "Total Amount": item.totalAmount || 0,
-        "Paid Amount": item.dueAmount || 0,
-        "Payment Mode": item.paymentMode || "Online",
+        "Total Amount": item.totalAmount || item.amountToBePaid || 0,
+        "Paid Amount": item.amountToBePaid || 0,
+        "Payment Mode": item.PaymentMode || "Online",
         "Paid Date": new Date(item.createdAt || item.PaymentDate).toLocaleDateString("en-IN"),
         "Paid Time": new Date(item.createdAt || item.PaymentDate).toLocaleTimeString("en-IN"),
         // "Recharge Date": new Date(item.createdAt || item.PaymentDate).toLocaleDateString("en-IN"),
@@ -440,15 +440,15 @@ export default function CompletePaymentList() {
                     </td>
 
                     <td className="border px-3 py-2 text-center">
-                      ₹{item.totalAmount || 0}
+                      ₹{item.totalAmount || item.amountToBePaid || 0}
                     </td>
 
                     <td className="border px-3 py-2 text-center text-green-600 font-semibold">
-                      ₹{item.dueAmount || 0}
+                      ₹{item.amountToBePaid || 0}
                     </td>
 
                     <td className="border px-3 py-2 text-center">
-                      {item.paymentMode || "Online"}
+                      {item.PaymentMode || "Online"}
                     </td>
 
                     <td className="border px-3 py-2 text-center">
