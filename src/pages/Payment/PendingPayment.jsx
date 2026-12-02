@@ -12,11 +12,7 @@ export default function PendingPaymentList() {
   const [total, setTotal] = useState(0);
   const [searchParams, setSearchParams] = useState(new URLSearchParams());
   const [openMenuId, setOpenMenuId] = useState(null);
-  const [selectedPayment, setSelectedPayment] = useState(null);
-  const [receivedAmount, setReceivedAmount] = useState("");
-  const [receivedMode, setReceivedMode] = useState("");
-  const [transactionNo, setTransactionNo] = useState("");
-  const [receiving, setReceiving] = useState(false);
+  const [acceptingPaymentId, setAcceptingPaymentId] = useState(null);
 
   // ── Edit pending payment state ──
   const [editingPayment, setEditingPayment] = useState(null);
@@ -66,6 +62,11 @@ export default function PendingPaymentList() {
   const totalPages = Math.ceil(total / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const currentPayments = payments.slice(startIndex, startIndex + itemsPerPage);
+  const projectedWalletBalance = editForm
+    ? Number(editForm.walletBalance || 0) +
+      Number(editForm.amountToBePaid || 0) -
+      Number(editForm.walletCreditedAmount || 0)
+    : 0;
 
   const handleNext = () => {
     if (currentPage < totalPages) setCurrentPage((p) => p + 1);
@@ -75,39 +76,36 @@ export default function PendingPaymentList() {
     if (currentPage > 1) setCurrentPage((p) => p - 1);
   };
 
-  const openReceiveDialog = (payment) => {
-    setSelectedPayment(payment);
-    setReceivedAmount(
-      String(payment.amountToBePaid || Math.max(0, -Number(payment.dueAmount || 0)) || "")
+  const handleAcceptPayment = async (payment) => {
+    const amount = Number(
+      payment.amountToBePaid || Math.max(0, -Number(payment.dueAmount || 0))
     );
-    setReceivedMode(payment.PaymentMode || "Cash");
-    setTransactionNo(payment.transactionNo || "");
-    setOpenMenuId(null);
-  };
-
-  const handleReceivePayment = async (event) => {
-    event.preventDefault();
-    const amount = Number(receivedAmount);
-    if (!Number.isFinite(amount) || amount <= 0 || !receivedMode) {
-      toast.error("Enter a valid amount and payment mode");
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast.error("This payment has no valid amount to accept");
+      return;
+    }
+    if (
+      !window.confirm(
+        `Accept payment of ₹${amount.toLocaleString("en-IN")} for receipt ${payment.ReceiptNo}?`
+      )
+    ) {
       return;
     }
 
-    setReceiving(true);
+    setAcceptingPaymentId(payment._id);
+    setOpenMenuId(null);
     try {
-      await receivePayment(selectedPayment._id, {
+      await receivePayment(payment._id, {
         amountToBePaid: amount,
-        paymentMode: receivedMode,
-        transactionNo,
-        paymentDate: new Date().toISOString(),
+        paymentMode: payment.PaymentMode || "Cash",
+        transactionNo: payment.transactionNo || "",
       });
-      toast.success("Payment received and added to the user's wallet");
-      setSelectedPayment(null);
+      toast.success("Payment accepted successfully");
       await fetchPayments(searchParams);
     } catch (err) {
-      toast.error(err.message || "Failed to confirm payment");
+      toast.error(err.message || "Failed to accept payment");
     } finally {
-      setReceiving(false);
+      setAcceptingPaymentId(null);
     }
   };
 
@@ -120,6 +118,10 @@ export default function PendingPaymentList() {
     setEditingPayment(payment);
     setEditForm({
       amountToBePaid: String(payment.amountToBePaid ?? ""),
+      walletBalance: Number(payment.userId?.walletBalance || 0),
+      walletCreditedAmount: Number(
+        payment.walletCreditedAmount ?? payment.amountToBePaid ?? 0
+      ),
       paymentMode: payment.PaymentMode || "",
       paymentDate: dateValue,
       transactionNo: payment.transactionNo || "",
@@ -298,10 +300,20 @@ export default function PendingPaymentList() {
                         <div className="absolute right-2 top-10 z-20 w-36 rounded border bg-white py-1 text-left shadow-lg">
                           <button
                             type="button"
-                            onClick={() => openReceiveDialog(item)}
-                            className="w-full px-3 py-2 text-sm text-green-700 hover:bg-green-50"
+                            onClick={() => openEditDialog(item)}
+                            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-blue-700 hover:bg-blue-50"
                           >
-                            Pay Now
+                            <FaEdit /> Edit
+                          </button>
+                          <button
+                            type="button"
+                            disabled={acceptingPaymentId === item._id}
+                            onClick={() => handleAcceptPayment(item)}
+                            className="w-full px-3 py-2 text-sm text-green-700 hover:bg-green-50 disabled:opacity-50"
+                          >
+                            {acceptingPaymentId === item._id
+                              ? "Accepting..."
+                              : "Accept Payment"}
                           </button>
                         
                         </div>
@@ -366,6 +378,26 @@ export default function PendingPaymentList() {
           >
             <h3 className="mb-1 text-lg font-semibold text-gray-800">Edit Pending Payment</h3>
             <p className="mb-5 text-sm text-gray-600">Receipt: {editingPayment.ReceiptNo}</p>
+            <div className="mb-4 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-medium text-gray-700">
+                Current Wallet Balance
+                <input
+                  type="text"
+                  readOnly
+                  value={`₹${Number(editForm.walletBalance || 0).toLocaleString("en-IN")}`}
+                  className="mt-1 w-full rounded border border-gray-300 bg-gray-50 px-3 py-2"
+                />
+              </label>
+              <label className="text-sm font-medium text-gray-700">
+                Wallet Balance After Save
+                <input
+                  type="text"
+                  readOnly
+                  value={`₹${projectedWalletBalance.toLocaleString("en-IN")}`}
+                  className="mt-1 w-full rounded border border-gray-300 bg-gray-50 px-3 py-2"
+                />
+              </label>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium text-gray-700">
                 Amount
@@ -441,67 +473,6 @@ export default function PendingPaymentList() {
                 className="rounded bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
               >
                 {savingEdit ? "Saving..." : "Save changes"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-      {selectedPayment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <form
-            onSubmit={handleReceivePayment}
-            className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
-          >
-            <h3 className="mb-1 text-lg font-semibold text-gray-800">Confirm payment received</h3>
-            <p className="mb-5 text-sm text-gray-600">
-              Receipt: {selectedPayment.ReceiptNo}
-            </p>
-            <label className="mb-3 block text-sm font-medium text-gray-700">
-              Amount received
-              <input
-                type="number"
-                min="0.01"
-                step="0.01"
-                required
-                value={receivedAmount}
-                onChange={(event) => setReceivedAmount(event.target.value)}
-                className="mt-1 w-full rounded border border-gray-300 px-3 py-2"
-              />
-            </label>
-            <label className="mb-3 block text-sm font-medium text-gray-700">
-              Payment mode
-              <input
-                type="text"
-                required
-                value={receivedMode}
-                onChange={(event) => setReceivedMode(event.target.value)}
-                className="mt-1 w-full rounded border border-gray-300 px-3 py-2"
-              />
-            </label>
-            <label className="mb-5 block text-sm font-medium text-gray-700">
-              Transaction / cheque number
-              <input
-                type="text"
-                value={transactionNo}
-                onChange={(event) => setTransactionNo(event.target.value)}
-                className="mt-1 w-full rounded border border-gray-300 px-3 py-2"
-              />
-            </label>
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                disabled={receiving}
-                onClick={() => setSelectedPayment(null)}
-                className="rounded border border-gray-300 px-4 py-2 text-gray-700 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={receiving}
-                className="rounded bg-green-600 px-4 py-2 font-medium text-white hover:bg-green-700 disabled:opacity-50"
-              >
-                {receiving ? "Saving..." : "Confirm received"}
               </button>
             </div>
           </form>

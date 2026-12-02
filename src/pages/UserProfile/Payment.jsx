@@ -21,7 +21,7 @@ const updateAnyPayment = async (payment, editForm) => {
       fullPaid: editForm.fullPaid,
     });
   }
-  // Completed payment — only update editable meta fields
+  // Correcting a completed amount also adjusts the user's wallet on the backend.
   const res = await fetch(`${BASE_URL}/payment/${payment._id}`, {
     method: "PUT",
     headers: {
@@ -107,6 +107,10 @@ const UserPayments = () => {
     setEditingPayment(payment);
     setEditForm({
       amountToBePaid: String(payment.amountToBePaid ?? ""),
+      walletBalance: Number(data?.userDetails?.walletBalance || 0),
+      walletCreditedAmount: Number(
+        payment.walletCreditedAmount ?? payment.amountToBePaid ?? 0
+      ),
       paymentMode: payment.PaymentMode || "",
       paymentDate: dateValue,
       transactionNo: payment.transactionNo || "",
@@ -152,6 +156,11 @@ const UserPayments = () => {
   }
 
   const payments = data?.payments || [];
+  const projectedWalletBalance = editForm
+    ? Number(editForm.walletBalance || 0) +
+      Number(editForm.amountToBePaid || 0) -
+      Number(editForm.walletCreditedAmount || 0)
+    : 0;
 
   return (
     <div className="p-3 bg-gray-50 min-h-screen">
@@ -322,6 +331,26 @@ const UserPayments = () => {
                 {editingPayment.paymentStatus}
               </span>
             </p>
+            <div className="mb-4 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-medium text-gray-700">
+                Current Wallet Balance
+                <input
+                  type="text"
+                  readOnly
+                  value={`₹${Number(editForm.walletBalance || 0).toLocaleString("en-IN")}`}
+                  className="mt-1 w-full rounded border border-gray-300 bg-gray-50 px-3 py-2"
+                />
+              </label>
+              <label className="text-sm font-medium text-gray-700">
+                Wallet Balance After Save
+                <input
+                  type="text"
+                  readOnly
+                  value={`₹${projectedWalletBalance.toLocaleString("en-IN")}`}
+                  className="mt-1 w-full rounded border border-gray-300 bg-gray-50 px-3 py-2"
+                />
+              </label>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium text-gray-700">
                 Amount
