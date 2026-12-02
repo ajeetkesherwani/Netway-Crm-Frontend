@@ -160,7 +160,7 @@ export default function PackageDetails() {
           />
           <Row label="Base Price" value={pkg.basePrice} />
           <Row label="Offer Price" value={pkg.offerPrice} />
-          <Row label="SAC Code" value={pkg.sacCode} />
+          {/* <Row label="SAC Code" value={pkg.sacCode} /> */}
           <Row
             label="From Date"
             value={

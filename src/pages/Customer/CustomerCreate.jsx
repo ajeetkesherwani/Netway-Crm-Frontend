@@ -771,7 +771,7 @@ export default function CreateUser() {
           </div>
           <div className="p-4 grid grid-cols-1 md:grid-cols-4 gap-4">
             {/* column layout inspired by screenshot: 4 columns */}
-            <div>
+            {/* <div>
               <label className="block text-sm font-medium">Created For</label>
               <select
                 name="createdFor"
@@ -786,7 +786,7 @@ export default function CreateUser() {
                 <option value="Reseller">Reseller</option>
                 <option value="Lco">Lco</option>
               </select>
-            </div>
+            </div> */}
             {/* Reseller Dropdown - Show if Created For is Reseller OR Lco */}
             {(selectedCreatedFor === "Reseller" ||
               selectedCreatedFor === "Lco") && (
@@ -1142,7 +1142,7 @@ export default function CreateUser() {
             </div>
 
             {/* Server Type */}
-            <div>
+            {/* <div>
               <label className="block text-sm font-medium">Server Type</label>
               <select
                 value={formData.customer.serverType}
@@ -1153,7 +1153,7 @@ export default function CreateUser() {
                 <option value="ipacct">ipacct</option>
                 <option value="H8">H8</option>
               </select>
-            </div>
+            </div> */}
 
             <div>
               <label className="block text-sm font-medium">

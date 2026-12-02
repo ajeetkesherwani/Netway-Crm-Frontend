@@ -266,7 +266,7 @@ export default function PackageList() {
           <div className="flex items-center gap-2">
 
             {/* Server Type */}
-            <select
+            {/* <select
               value={serverTypeSearch}
               onChange={(e) => {
                 const val = e.target.value;
@@ -278,7 +278,7 @@ export default function PackageList() {
               <option value="">All Servers</option>
               <option value="Ipacct">Ipacct</option>
               <option value="H8">H8</option>
-            </select>
+            </select> */}
 
             {/* Name search */}
             <div className="flex items-center">
@@ -400,7 +400,7 @@ export default function PackageList() {
                   <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">S.No</th>
                   <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">Package Name</th>
                   <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">Package ID</th>
-                  <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">Server Type</th>
+                  {/* <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">Server Type</th> */}
                   <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">Base Price</th>
                   <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">No. of User</th>
                   <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">Validity</th>

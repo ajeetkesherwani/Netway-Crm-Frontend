@@ -253,10 +253,10 @@ export default function PackageCreate() {
             <option value="DayNight">Day/Night</option>
           </select>
         </div>
-        <div>
+        {/* <div>
           <label className="block font-medium mb-1">SAC Code</label>
           <input type="text" name="sacCode" value={formData.sacCode} onChange={handleChange} className="border p-2 w-full rounded" />
-        </div>
+        </div> */}
         <div>
           <label className="block font-medium mb-1">From Date</label>
           <input type="datetime-local" name="fromDate" value={formData.fromDate} onChange={handleChange} className="border p-2 w-full rounded" />
@@ -267,14 +267,14 @@ export default function PackageCreate() {
         </div>
 
        
-         <div>
+         {/* <div>
           <label className="block font-medium mb-1">Server Type</label>
           <select name="servertype" value={formData.servertype} onChange={handleChange} className="border p-2 w-full rounded">
             <option value="">Select Server Type</option>
             <option value="Ipacct">Ipacct</option>
             <option value="H8">H8</option>
           </select>
-        </div>
+        </div> */}
         <div>
           <label className="block font-medium mb-1">Package ID</label>
           <input type="text" name="packageID" value={formData.packageID} onChange={handleChange} className="border p-2 w-full rounded" />
@@ -285,10 +285,10 @@ export default function PackageCreate() {
           <label className="block font-medium mb-1">Base Price</label>
           <input type="number" name="basePrice" value={formData.basePrice} onChange={handleChange} className="border p-2 w-full rounded" />
         </div>
-        <div>
+        {/* <div>
           <label className="block font-medium mb-1">Offer Price</label>
           <input type="number" name="offerPrice" value={formData.offerPrice} onChange={handleChange} className="border p-2 w-full rounded" />
-        </div>
+        </div> */}
       </div>
 
       {/* Package Available & Offer Package */}

@@ -946,7 +946,7 @@ export default function CustomerUpdate() {
           </div>
           <div className="p-6 grid grid-cols-1 md:grid-cols-4 gap-5">
             {/* Created For Section */}
-            <div>
+            {/* <div>
               <label className="block text-sm font-medium">Created For</label>
               <select
                 name="createdFor"
@@ -954,12 +954,12 @@ export default function CustomerUpdate() {
                 value={selectedCreatedFor}
                 onChange={(e) => handleCreatedForChange(e.target.value)}
               >
-                {/* <option value="Self">Self</option> */}
+               
                 <option value="admin">Ipacct</option>
                 <option value="reseller">Reseller</option>
                 <option value="lco">Lco</option>
               </select>
-            </div>
+            </div> */}
 
             {/* Reseller Dropdown */}
             {(selectedCreatedFor === "reseller" ||
@@ -1178,7 +1178,7 @@ export default function CustomerUpdate() {
                 ))}
               </select>
             </div>
-            <div>
+            {/* <div>
               <label>Server Type</label>
               <select
                 value={formData.customer.serverType}
@@ -1191,7 +1191,7 @@ export default function CustomerUpdate() {
                 <option value="ipacct">ipacct</option>
                 <option value="H8">H8</option>
               </select>
-            </div>
+            </div> */}
             <div>
               <label>Sales Executive</label>
               <select
