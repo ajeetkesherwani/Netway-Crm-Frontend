@@ -30,6 +30,27 @@ export const getPendingPayments = async () => {
     return data;
 };
 
+export const getPaymentCollection = async ({ page = 1, limit = 15, search = "" } = {}) => {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+  if (search.trim()) params.set("search", search.trim());
+
+  const res = await fetch(`${BASE_URL}/payment/collection?${params.toString()}`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
+  });
+  const data = await res.json();
+  if (!res.ok || data.status === false) {
+    throw new Error(data.message || "Failed to fetch payment collection");
+  }
+  return data;
+};
+
 
 export const getFilteredPayments = async (queryString = "") => {
   const res = await fetch(

@@ -79,6 +79,18 @@ export const getRenewalCalendar = async () => {
   return data;
 };
 
+export const getMonthlyDashboardStatistics = async () => {
+  const res = await fetch(`${BASE_URL}/dashboard/monthly-statistics`, {
+    method: "GET",
+    headers: getApiHeader(),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || "Failed to fetch monthly dashboard statistics");
+  }
+  return data;
+};
+
 export const getRenewalCalendarUsers = async (date, type) => {
   const params = new URLSearchParams({ date, type });
   const res = await fetch(
