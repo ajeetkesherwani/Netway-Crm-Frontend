@@ -35,12 +35,23 @@ const userActivityPeriods = [
   { key: "month", label: "This Month" },
   { key: "previousMonth", label: "Previous Month" },
   { key: "year", label: "This Year" },
+  { key: "total", label: "Total" },
 ];
 const userActivityRows = [
   { key: "registered", label: "New Users" },
   { key: "expired", label: "Expired Users" },
   { key: "inactive", label: "Inactive Users" },
 ];
+const financialActivityRows = [
+  { key: "invoiceCount", label: "Invoice" },
+  { key: "invoiceAmount", label: "Invoice Amount", currency: true },
+  { key: "paymentAmount", label: "Payment", currency: true },
+];
+const formatCurrency = (value) =>
+  `${Number(value || 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 const Dashboard = () => {
   const { permissions, loading } = usePermission();
   const hasTruePermission = (group) =>
@@ -399,7 +410,7 @@ const Dashboard = () => {
 
       <DashboardSection title="Total Records">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] border-collapse text-sm">
+          <table className="w-full min-w-[1100px] border-collapse text-sm">
             <thead>
               <tr>
                 <th className="border border-gray-300 bg-[#ed145b] px-2 py-2 text-left text-white" />
@@ -437,6 +448,31 @@ const Dashboard = () => {
                       </button>
                     </td>
                   ))}
+                </tr>
+              ))}
+              {financialActivityRows.map((row, rowIndex) => (
+                <tr key={row.key}>
+                  <th className="border border-gray-300 bg-[#ed145b] px-2 py-2 text-left font-semibold text-white">
+                    {row.label}
+                  </th>
+                  {userActivityPeriods.map((period) => {
+                    const value =
+                      summary.financialActivity?.[row.key]?.[period.key] || 0;
+                    return (
+                      <td
+                        key={period.key}
+                        className={`border border-gray-300 px-2 py-2 text-center ${
+                          (userActivityRows.length + rowIndex) % 2 === 0
+                            ? "bg-white"
+                            : "bg-gray-50"
+                        }`}
+                      >
+                        {row.currency
+                          ? formatCurrency(value)
+                          : Number(value).toLocaleString("en-IN")}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
