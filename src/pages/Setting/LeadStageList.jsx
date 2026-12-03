@@ -10,6 +10,27 @@ import {
 
 const getStageId = (stage) => stage?._id || stage?.id;
 
+const formatCreatedAt = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-IN");
+};
+
+const getCreatedByName = (stage) => {
+  const creator = stage.createdById;
+  if (creator && typeof creator === "object") {
+    return (
+      creator.adminName ||
+      creator.staffName ||
+      creator.name ||
+      creator.resellerName ||
+      creator.lcoName ||
+      "—"
+    );
+  }
+  return stage.createdBy || "—";
+};
+
 export default function LeadStageList() {
   const [stages, setStages] = useState([]);
   const [search, setSearch] = useState("");
@@ -175,32 +196,46 @@ export default function LeadStageList() {
       )}
 
       <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
-        <table className="w-full min-w-[560px] text-sm">
+        <table className="w-full min-w-[820px] text-sm">
           <thead className="bg-gray-100 text-left text-xs uppercase text-gray-600">
             <tr>
               <th className="px-4 py-3 font-semibold">S.No</th>
               <th className="px-4 py-3 font-semibold">Lead Stage Name</th>
               <th className="px-4 py-3 font-semibold">Sort Order</th>
+              <th className="px-4 py-3 font-semibold">Created At</th>
+              <th className="px-4 py-3 font-semibold">Created By</th>
               <th className="px-4 py-3 text-right font-semibold">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
             {loading ? (
-              <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-500">Loading lead stages...</td></tr>
+              <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-500">Loading lead stages...</td></tr>
             ) : filteredStages.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-gray-500">
+                <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
                   {search ? "No matching lead stages found." : "No lead stages found."}
                 </td>
               </tr>
             ) : (
               filteredStages.map((stage, index) => {
                 const id = getStageId(stage);
+                const creatorName = getCreatedByName(stage);
                 return (
                   <tr key={id || stage.leadName} className="hover:bg-gray-50">
                     <td className="px-4 py-3 text-gray-600">{index + 1}</td>
                     <td className="px-4 py-3 font-medium text-gray-900">{stage.leadName}</td>
                     <td className="px-4 py-3 text-gray-600">{stage.sortOrder}</td>
+                    <td className="px-4 py-3 text-gray-600">{formatCreatedAt(stage.createdAt)}</td>
+                    <td className="px-4 py-3 text-gray-600">
+                      {creatorName !== "—" ? (
+                        <>
+                          <div>{creatorName}</div>
+                          {stage.createdByRole && (
+                            <div className="text-xs text-gray-500">{stage.createdByRole}</div>
+                          )}
+                        </>
+                      ) : "—"}
+                    </td>
                     <td className="relative px-4 py-3 text-right">
                       <button
                         type="button"
