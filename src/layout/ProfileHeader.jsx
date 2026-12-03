@@ -50,6 +50,7 @@ const ProfileHeader = () => {
     { id: "profile", label: "Profile", path: `/user/profile/${id}/profile`, module: "customer", action: "Profile" },
     { id: "package-details", label: "Package Details", path: `/user/profile/${id}/package-details`, module: "customer", action: "PackageDetailView" },
     { id: "invoice", label: "Invoices", path: `/user/profile/${id}/invoice`, module: "customer", action: "Invoice" },
+    { id: "ledger", label: "Ledger", path: `/user/profile/${id}/ledger`, module: "customer", action: "Payments" },
     { id: "payment", label: "Payments", path: `/user/profile/${id}/payment`, module: "customer", action: "Payments" },
     { id: "tickets", label: "Tickets", path: `/user/profile/${id}/tickets`, module: "customer", action: "Tickets" },
     { id: "activity-log", label: "Logs", path: `/user/profile/${id}/activity-log`, module: "customer", action: "ActivityLogs" },

@@ -116,7 +116,7 @@ const UserInvoices = () => {
               <th className="px-4 py-3 border">PACKAGE</th>
               <th className="px-4 py-3 border">AMOUNT</th>
               {/* <th className="px-4 py-3 border">LCO AMOUNT</th> */}
-              <th className="px-4 py-3 border">RESELLER/LCO</th>
+              {/* <th className="px-4 py-3 border">RESELLER/LCO</th> */}
               <th className="px-4 py-3 border">INVOICE DATE</th>
               <th className="px-4 py-3 border">DURATION</th>
               <th className="px-4 py-3 border">ADDED BY</th>
@@ -182,7 +182,7 @@ const UserInvoices = () => {
                     </td>
 
                     {/* <td className="border px-4 py-3 text-center">₹{invoice.lcoAmount || 0}</td> */}
-                    <td className="border px-4 py-3 text-center">{invoice.createdFor || "N/A"}</td>
+                    {/* <td className="border px-4 py-3 text-center">{invoice.createdFor || "N/A"}</td> */}
 
                     <td className="border px-4 py-3 text-gray-700">
                       {new Date(invoice.createdAt).toLocaleDateString("en-GB")}

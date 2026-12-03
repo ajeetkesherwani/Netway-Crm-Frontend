@@ -70,6 +70,8 @@ export default function UserList() {
   const dashboardPeriod = searchParams.get("dashboardPeriod") || "";
   const isDashboardActivityList = Boolean(dashboardActivity && dashboardPeriod);
   const isDeletedDashboardList = dashboardActivity === "deleted";
+  const getListPlan = (user) =>
+    isRenewalCalendarList ? user.renewalPlan : user.currentPurchasedPlan;
 
   const filters = {
     searchQuery: searchParams.get("searchQuery") || "",
@@ -94,9 +96,7 @@ export default function UserList() {
   const displayedUsers = filters.packageExpiryDate
     ? users.filter(
         (user) =>
-          getDateKey(
-            user.currentPlan?.expiryDate || user.renewalPlan?.expiryDate
-          ) === filters.packageExpiryDate
+          getDateKey(getListPlan(user)?.expiryDate) === filters.packageExpiryDate
       )
     : users;
 
@@ -306,15 +306,11 @@ export default function UserList() {
                 Email: user.generalInformation?.email || "-",
                 Phone: user.generalInformation?.phone || "-",
                 "Current Plan":
-                  user.currentPlan?.packageName ||
-                  user.renewalPlan?.planName ||
+                  getListPlan(user)?.packageName ||
+                  getListPlan(user)?.planName ||
                   "-",
-                "Package End Date":
-                  user.currentPlan?.expiryDate || user.renewalPlan?.expiryDate
-                    ? new Date(
-                        user.currentPlan?.expiryDate ||
-                          user.renewalPlan?.expiryDate
-                      ).toLocaleDateString("en-IN")
+                "Package End Date": getListPlan(user)?.expiryDate
+                  ? new Date(getListPlan(user).expiryDate).toLocaleDateString("en-IN")
                   : "",
                 "Due Balance":
                   Number(user.walletBalance) < 0
@@ -442,18 +438,14 @@ export default function UserList() {
                     </td>
 
                     <td className="px-[2px] py-[2px]">
-                      {user.currentPlan?.packageName ||
-                        user.renewalPlan?.planName ||
+                      {getListPlan(user)?.packageName ||
+                        getListPlan(user)?.planName ||
                         "--"}
                     </td>
 
                     <td className="px-[2px] py-[2px]">
-                      {user.currentPlan?.expiryDate ||
-                      user.renewalPlan?.expiryDate
-                        ? new Date(
-                            user.currentPlan?.expiryDate ||
-                              user.renewalPlan?.expiryDate
-                          ).toLocaleDateString("en-IN")
+                      {getListPlan(user)?.expiryDate
+                        ? new Date(getListPlan(user).expiryDate).toLocaleDateString("en-IN")
                         : "--"}
                     </td>
                     <td className="px-[2px] py-[2px]">

@@ -137,6 +137,7 @@ import TicketDetails from "./pages/Ticket/TicketView";
 import ProfileHeader from "./layout/ProfileHeader";
 import Profile from "./pages/UserProfile/UserProfileDetails";
 import UserInvoices from "./pages/UserProfile/Invoice";
+import UserLedger from "./pages/UserProfile/Ledger";
 import UserTickets from "./pages/UserProfile/Ticket";
 import UserPayment from "./pages/UserProfile/Payment";
 import UserRechargePackage from "./pages/UserProfile/Recharge";
@@ -255,6 +256,7 @@ export default function App() {
               <Route index element={<Profile />} />
               <Route path="profile" element={<UserProfile />} />
               <Route path="invoice" element={<UserInvoices />} />
+              <Route path="ledger" element={<UserLedger />} />
               <Route path="tickets" element={<UserTickets />} />
               <Route path="payment" element={<UserPayment />} />
               <Route path="recharge-package" element={<UserRechargePackage />} />
@@ -267,6 +269,7 @@ export default function App() {
               <Route index element={<Profile />} />
               <Route path="profile" element={<UserProfile />} />
               <Route path="invoice" element={<UserInvoices />} />
+              <Route path="ledger" element={<UserLedger />} />
               <Route path="tickets" element={<UserTickets />} />
               <Route path="payment" element={<UserPayment />} />
               <Route path="recharge-package" element={<UserRechargePackage />} />
