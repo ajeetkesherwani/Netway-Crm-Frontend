@@ -313,6 +313,16 @@ const AppSidebar: React.FC = () => {
           name: "Pending Payment",
           path: "/pending/payment",
         });
+      if (permissions.payment?.Failed) {
+        paymentSubItems.push({
+          name: "Failed Payment",
+          path: "/failed/payment",
+        });
+        paymentSubItems.push({
+          name: "Unconfirmed Payment",
+          path: "/unconfirmed/payment",
+        });
+      }
     }
     if (paymentSubItems.length > 0)
       generatedNavItems.push({
