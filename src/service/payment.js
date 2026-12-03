@@ -30,12 +30,22 @@ export const getPendingPayments = async () => {
     return data;
 };
 
-export const getPaymentCollection = async ({ page = 1, limit = 15, search = "" } = {}) => {
+export const getPaymentCollection = async ({
+  page = 1,
+  limit = 20,
+  search = "",
+  filters = "",
+} = {}) => {
   const params = new URLSearchParams({
     page: String(page),
     limit: String(limit),
   });
   if (search.trim()) params.set("search", search.trim());
+  new URLSearchParams(filters.toString()).forEach((value, key) => {
+    if (value.trim() && key !== "page" && key !== "limit" && key !== "search") {
+      params.set(key, value);
+    }
+  });
 
   const res = await fetch(`${BASE_URL}/payment/collection?${params.toString()}`, {
     method: "GET",
@@ -74,6 +84,7 @@ export const getFilteredPayments = async (queryString = "") => {
   return {
     data: data.data || [],
     total: data.total || 0,
+    summary: data.summary || { count: data.total || 0, amount: 0 },
   };
 };
 
@@ -90,7 +101,11 @@ export const getGatewayFailedPayments = async (queryString = "") => {
   );
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Failed to fetch failed payments");
-  return { data: data.data || [], total: data.total || 0 };
+  return {
+    data: data.data || [],
+    total: data.total || 0,
+    summary: data.summary || { count: data.total || 0, amount: 0 },
+  };
 };
 
 export const getUnconfirmedGatewayPayments = async (queryString = "") => {
@@ -108,7 +123,11 @@ export const getUnconfirmedGatewayPayments = async (queryString = "") => {
   if (!res.ok) {
     throw new Error(data.message || "Failed to fetch unconfirmed payments");
   }
-  return { data: data.data || [], total: data.total || 0 };
+  return {
+    data: data.data || [],
+    total: data.total || 0,
+    summary: data.summary || { count: data.total || 0, amount: 0 },
+  };
 };
 
 export const receivePayment = async (paymentId, payload) => {

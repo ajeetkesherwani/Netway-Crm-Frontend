@@ -91,6 +91,18 @@ export const getMonthlyDashboardStatistics = async () => {
   return data;
 };
 
+export const getPaymentOverview = async () => {
+  const res = await fetch(`${BASE_URL}/dashboard/payment-overview`, {
+    method: "GET",
+    headers: getApiHeader(),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || "Failed to fetch payment overview");
+  }
+  return data;
+};
+
 export const getRenewalCalendarUsers = async (date, type) => {
   const params = new URLSearchParams({ date, type });
   const res = await fetch(

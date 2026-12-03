@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Card from './Cards';
 import DashboardDetails from './DashboardDetails';
-import { getUserList, getAllType } from '../../../service/dashboardApi';
+import { getUserList, getAllType, getPaymentOverview } from '../../../service/dashboardApi';
 import { useNavigate } from 'react-router';
 import { usePermission } from "../../../context/PermissionContext";
 import { getDashboardSummary } from "../../../service/dashboardApi";
@@ -18,6 +18,7 @@ import {
   FaFileAlt,
   FaBan,
   FaWifi,
+  FaMoneyBillWave,
 } from "react-icons/fa";
 const typeMap = {
   'Registration *': 'register',
@@ -64,6 +65,10 @@ const Dashboard = () => {
     ekyc: {},
     userActivity: {},
   });
+  const [paymentOverview, setPaymentOverview] = useState({
+    collection: { count: 0, amount: 0 },
+    handover: { count: 0, amount: 0 },
+  });
 
   useEffect(() => {
     const fetchSummary = async () => {
@@ -76,6 +81,19 @@ const Dashboard = () => {
     };
 
     fetchSummary();
+  }, []);
+
+  useEffect(() => {
+    const fetchPaymentOverview = async () => {
+      try {
+        const res = await getPaymentOverview();
+        setPaymentOverview(res.data || {});
+      } catch (err) {
+        console.error("Dashboard payment overview error", err);
+      }
+    };
+
+    fetchPaymentOverview();
   }, []);
 
   useEffect(() => {
@@ -280,6 +298,51 @@ const Dashboard = () => {
             color="red"
             onCountClick={() => navigate("/user/list?cafUploaded=no")}
           />
+        </div>
+      </DashboardSection>
+
+      <DashboardSection title="Payments">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="relative overflow-hidden rounded-lg bg-blue-600 p-4 text-white shadow-md">
+            <div className="absolute -right-4 -top-5 h-24 w-24 rounded-full bg-white/20" />
+            <div className="relative flex items-start gap-3">
+              <FaMoneyBillWave className="mt-0.5 shrink-0" />
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide">
+                  Payment to be collected
+                </p>
+                <p className="mt-3 text-2xl font-bold">
+                  ₹{Number(paymentOverview.collection?.amount || 0).toLocaleString("en-IN", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
+                {/* <p className="mt-1 text-xs text-white/90">
+                  {Number(paymentOverview.collection?.count || 0).toLocaleString("en-IN")} users with outstanding balances
+                </p> */}
+              </div>
+            </div>
+          </div>
+          <div className="relative overflow-hidden rounded-lg bg-orange-500 p-4 text-white shadow-md">
+            <div className="absolute -right-4 -top-5 h-24 w-24 rounded-full bg-white/20" />
+            <div className="relative flex items-start gap-3">
+              <FaMoneyBillWave className="mt-0.5 shrink-0" />
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide">
+                  Payment to be handed over
+                </p>
+                <p className="mt-3 text-2xl font-bold">
+                  ₹{Number(paymentOverview.handover?.amount || 0).toLocaleString("en-IN", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
+                {/* <p className="mt-1 text-xs text-white/90">
+                  {Number(paymentOverview.handover?.count || 0).toLocaleString("en-IN")} pending payments awaiting confirmation
+                </p> */}
+              </div>
+            </div>
+          </div>
         </div>
       </DashboardSection>
 

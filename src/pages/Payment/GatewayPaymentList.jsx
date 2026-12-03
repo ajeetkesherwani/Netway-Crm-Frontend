@@ -6,8 +6,9 @@ import {
   getGatewayFailedPayments,
   getUnconfirmedGatewayPayments,
 } from "../../service/payment";
+import PaymentListSummary from "./PaymentListSummary";
 
-const ITEMS_PER_PAGE = 15;
+const ITEMS_PER_PAGE = 20;
 
 const formatDate = (value) => {
   if (!value) return "—";
@@ -31,6 +32,7 @@ export default function GatewayPaymentList({ listType }) {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [summary, setSummary] = useState({ count: 0, amount: 0 });
   const [searchParams, setSearchParams] = useState(new URLSearchParams());
 
   const fetchPayments = useCallback(
@@ -43,11 +45,13 @@ export default function GatewayPaymentList({ listType }) {
           : await getUnconfirmedGatewayPayments(query);
         setPayments(result.data);
         setTotal(result.total);
+        setSummary(result.summary || { count: result.total, amount: 0 });
         if (resetPage) setCurrentPage(1);
       } catch (error) {
         toast.error(error.message || `Failed to fetch ${title.toLowerCase()}`);
         setPayments([]);
         setTotal(0);
+        setSummary({ count: 0, amount: 0 });
       } finally {
         setLoading(false);
       }
@@ -129,14 +133,23 @@ export default function GatewayPaymentList({ listType }) {
             </p>
           )} */}
         </div>
-        <button
-          type="button"
-          onClick={downloadExcel}
-          disabled={loading || payments.length === 0}
-          className="rounded-md bg-green-600 px-5 py-2 font-medium text-white shadow transition hover:bg-green-700 disabled:opacity-50"
-        >
-          Download Excel
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <PaymentListSummary
+            countLabel={isFailedList ? "Failed" : "Unconfirmed"}
+            count={summary.count}
+            amountLabel="Amount"
+            amount={summary.amount}
+            color={isFailedList ? "red" : "orange"}
+          />
+          <button
+            type="button"
+            onClick={downloadExcel}
+            disabled={loading || payments.length === 0}
+            className="rounded-md bg-green-600 px-5 py-2 font-medium text-white shadow transition hover:bg-green-700 disabled:opacity-50"
+          >
+            Download Excel
+          </button>
+        </div>
       </div>
 
       <div className="mb-4 text-sm text-gray-500">

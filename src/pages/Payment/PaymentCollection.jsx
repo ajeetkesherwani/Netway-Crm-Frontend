@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { FaSearch } from "react-icons/fa";
 import { toast } from "react-hot-toast";
 import { getPaymentCollection } from "../../service/payment";
+import PaymentFilter from "./PaymentFilter";
+import PaymentListSummary from "./PaymentListSummary";
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 20;
 
 const formatDate = (value) => {
   if (!value) return "—";
@@ -23,9 +25,13 @@ const formatAmount = (value) =>
 export default function PaymentCollection() {
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
+  const [filterParams, setFilterParams] = useState(new URLSearchParams());
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [totalAmount, setTotalAmount] = useState(0);
+
+  const filterQuery = filterParams.toString();
 
   const fetchCollection = useCallback(async (page = 1) => {
     setLoading(true);
@@ -34,18 +40,21 @@ export default function PaymentCollection() {
         page,
         limit: PAGE_SIZE,
         search,
+        filters: filterQuery,
       });
       setItems(response.data?.items || []);
       setTotal(response.data?.total || 0);
+      setTotalAmount(response.data?.totalAmount || 0);
       setCurrentPage(page);
     } catch (error) {
       toast.error(error.message || "Failed to fetch payment collection");
       setItems([]);
       setTotal(0);
+      setTotalAmount(0);
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [filterQuery, search]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -62,21 +71,29 @@ export default function PaymentCollection() {
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold text-gray-800">Payment Collection</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Users with an outstanding negative wallet balance: {total}
-          </p>
         </div>
-        <div className="relative w-full sm:max-w-sm">
-          <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={13} />
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search user, link ID, or phone..."
-            className="w-full rounded-md border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none"
+        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+          <PaymentListSummary
+            countLabel="Total users"
+            count={total}
+            amountLabel="To collect"
+            amount={totalAmount}
+            color="orange"
           />
+          <div className="relative w-full sm:max-w-sm">
+            <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={13} />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search user, link ID, or phone..."
+              className="w-full rounded-md border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none"
+            />
+          </div>
         </div>
       </div>
+
+      <PaymentFilter setSearchParams={setFilterParams} />
 
       <div className="flex-grow overflow-x-auto rounded-md border bg-white shadow-sm">
         <table className="w-full min-w-[1150px] border-collapse text-left text-sm">

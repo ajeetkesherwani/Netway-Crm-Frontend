@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { toast } from "react-hot-toast";
 import PaymentFilter from "./PaymentFilter";
 import { getFilteredPayments, receivePayment, updatePendingPayment } from "../../service/payment";
+import PaymentListSummary from "./PaymentListSummary";
 import * as XLSX from "xlsx";
 import { FaEllipsisV, FaEdit } from "react-icons/fa";
 
@@ -28,6 +29,7 @@ export default function PendingPaymentList() {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [summary, setSummary] = useState({ count: 0, amount: 0 });
   const [searchParams, setSearchParams] = useState(new URLSearchParams());
   const [openMenuId, setOpenMenuId] = useState(null);
   const [acceptingPaymentId, setAcceptingPaymentId] = useState(null);
@@ -37,7 +39,7 @@ export default function PendingPaymentList() {
   const [editForm, setEditForm] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
 
-  const itemsPerPage = 15;
+  const itemsPerPage = 20;
 
   const fetchPayments = useCallback(async (params) => {
     setLoading(true);
@@ -52,11 +54,13 @@ export default function PendingPaymentList() {
 
       setPayments(data);
       setTotal(count);
+      setSummary(res.summary || { count, amount: 0 });
       setCurrentPage(1);
     } catch (err) {
       toast.error(err.message || "Failed to fetch pending payments");
       setPayments([]);
       setTotal(0);
+      setSummary({ count: 0, amount: 0 });
     } finally {
       setLoading(false);
     }
@@ -236,16 +240,25 @@ export default function PendingPaymentList() {
           Pending Payment List
         </h2>
 
-        <button
-          onClick={handleDownloadExcel}
-          disabled={loading || payments.length === 0}
-          className="px-5 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-md shadow flex items-center justify-center gap-2 transition"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          Download Excel
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <PaymentListSummary
+            countLabel="Pending"
+            count={summary.count}
+            amountLabel="Amount to hand over"
+            amount={summary.amount}
+            color="yellow"
+          />
+          <button
+            onClick={handleDownloadExcel}
+            disabled={loading || payments.length === 0}
+            className="px-5 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-md shadow flex items-center justify-center gap-2 transition"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download Excel
+          </button>
+        </div>
       </div>
 
       {/* Count Info */}
