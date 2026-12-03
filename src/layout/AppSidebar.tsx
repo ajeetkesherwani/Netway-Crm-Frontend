@@ -367,6 +367,10 @@ if (hasTruePermission(permissions.setting)) {
       name: "Hardware List",
       path: "/setting/hardware/list",
     });
+    stockManagementSubItems.push({
+      name: "Hardware Type",
+      path: "/setting/hardware-type/list",
+    });
   }
 }
 

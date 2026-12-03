@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import ProtectedAction from "../../components/ProtectedAction";
 import { getHardwareById, updateHardware } from "../../service/hardware";
+import { getHardwareTypeList } from "../../service/hardwareType";
 
 export default function HardwareUpdate() {
   const { id } = useParams();
@@ -28,19 +29,29 @@ export default function HardwareUpdate() {
   const [loading, setLoading] = useState(true); // fetch loading
   const [saving, setSaving] = useState(false); // submit loading
   const [error, setError] = useState("");
+  const [hardwareTypes, setHardwareTypes] = useState([]);
 
   useEffect(() => {
     const fetch = async () => {
       setLoading(true);
       setError("");
       try {
-        const res = await getHardwareById(id);
+        const [res, typeResponse] = await Promise.all([
+          getHardwareById(id),
+          getHardwareTypeList({ page: 1, limit: 1000 }),
+        ]);
         const data = res?.data ?? res ?? null;
         if (!data) throw new Error("No hardware data returned");
+        setHardwareTypes(
+          Array.isArray(typeResponse?.data) ? typeResponse.data : []
+        );
         // normalize to form fields
         setForm({
           hardwareName: data.hardwareName ?? data.name ?? "",
-          hardwareType: data.hardwareType ?? data.type ?? "",
+          hardwareType:
+            typeof data.hardwareType === "string"
+              ? data.hardwareType
+              : data.hardwareType?.name || data.type || "",
           brand: data.brand ?? "",
           model: data.model ?? "",
           serialNumber: data.serialNumber ?? data.serialNo ?? data.serial ?? "",
@@ -140,7 +151,24 @@ export default function HardwareUpdate() {
 
           <div>
             <label className="text-sm block mb-1">Hardware Type</label>
-            <input name="hardwareType" value={form.hardwareType} onChange={handleChange} className="w-full border p-2 rounded" />
+            <select
+              name="hardwareType"
+              value={form.hardwareType}
+              onChange={handleChange}
+              className="w-full border p-2 rounded"
+              required
+            >
+              <option value="">Select hardware type</option>
+              {form.hardwareType &&
+                !hardwareTypes.some((hardwareType) => hardwareType.name === form.hardwareType) && (
+                  <option value={form.hardwareType}>{form.hardwareType} (current)</option>
+                )}
+              {hardwareTypes.map((hardwareType) => (
+                <option key={hardwareType._id} value={hardwareType.name}>
+                  {hardwareType.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>

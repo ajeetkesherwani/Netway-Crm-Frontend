@@ -103,6 +103,7 @@ import HardwareList from "./pages/Setting/HardwareList";
 import HardwareCreate from "./pages/Setting/HardwareCreate";
 import HardwareView from "./pages/Setting/HardwareView";
 import HardwareUpdate from "./pages/Setting/HardwareUpdate";
+import HardwareTypeList from "./pages/Setting/HardwareTypeList";
 import RecentPurchasedOrRenewReport from "./pages/ReportPages/RevenueReport/RecentPurchasedOrRenewReport";
 import PaymentReport from "./pages/ReportPages/RevenueReport/PaymentReport";
 import NewRegistrationPlanReport from "./pages/ReportPages/RevenueReport/NewRegistrationPlanReport";
@@ -432,6 +433,10 @@ export default function App() {
 
             {/*----------------------------------------------------------------------------------------------hardware Routes ----------------------------------------------------------------------------------------------*/}
             <Route path="/setting/hardware/list" element={<HardwareList />} />
+            <Route
+              path="/setting/hardware-type/list"
+              element={<HardwareTypeList />}
+            />
             <Route
               path="/setting/hardware/create"
               element={<HardwareCreate />}
