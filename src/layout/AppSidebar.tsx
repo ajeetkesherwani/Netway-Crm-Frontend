@@ -323,6 +323,10 @@ const AppSidebar: React.FC = () => {
           path: "/unconfirmed/payment",
         });
       }
+      paymentSubItems.push({
+        name: "Payment Collection",
+        path: "/payment/collection",
+      });
     }
     if (paymentSubItems.length > 0)
       generatedNavItems.push({

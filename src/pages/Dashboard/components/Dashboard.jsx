@@ -8,6 +8,7 @@ import { getDashboardSummary } from "../../../service/dashboardApi";
 import DashboardSection from "./DashboardSection";
 import MiniCard from "./MiniCard";
 import RenewalCalendar from "./RenewalCalendar";
+import MonthlyStatisticsCharts from "./MonthlyStatisticsCharts";
 
 import {
   FaClock,
@@ -379,6 +380,8 @@ const Dashboard = () => {
           </table>
         </div>
       </DashboardSection>
+
+      <MonthlyStatisticsCharts />
 
     </div>
   );
