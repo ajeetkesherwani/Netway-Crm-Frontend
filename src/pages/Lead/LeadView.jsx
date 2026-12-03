@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { getLeadDetails, deleteLead } from "../../service/lead";
+import { getLeadDetails, deleteLead, updateLead } from "../../service/lead";
+import { getLeadStages } from "../../service/leadStage";
 import { FaLongArrowAltLeft, FaEdit, FaTrash, FaDownload } from "react-icons/fa";
 import ProtectedAction from "../../components/ProtectedAction";
 import toast from "react-hot-toast";
@@ -58,6 +59,9 @@ export default function LeadView() {
   const [lead, setLead] = useState(null);
   const [loading, setLoading] = useState(true);
   const [downloadingFile, setDownloadingFile] = useState(null);
+  const [leadStages, setLeadStages] = useState([]);
+  const [selectedStage, setSelectedStage] = useState("");
+  const [converting, setConverting] = useState(false);
 
   useEffect(() => {
     getLeadDetails(id)
@@ -65,6 +69,33 @@ export default function LeadView() {
       .catch(() => toast.error("Failed to load lead details"))
       .finally(() => setLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    getLeadStages()
+      .then(setLeadStages)
+      .catch((err) => toast.error(err.message || "Failed to load lead stages"));
+  }, []);
+
+  const handleConvertLead = async () => {
+    if (!selectedStage) {
+      toast.error("Choose a lead stage before converting");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("stage", selectedStage);
+    formData.append("isConverted", "true");
+    setConverting(true);
+    try {
+      await updateLead(id, formData);
+      toast.success("Lead converted successfully");
+      navigate("/sales/lead/converted");
+    } catch (err) {
+      toast.error(err.message || "Failed to convert lead");
+    } finally {
+      setConverting(false);
+    }
+  };
 
   const handleDelete = async () => {
     const result = await Swal.fire({
@@ -110,6 +141,7 @@ export default function LeadView() {
 
   if (loading) return <div className="p-10 text-center text-gray-400">Loading...</div>;
   if (!lead) return <div className="p-10 text-center text-red-500">Lead not found.</div>;
+  const isConverted = lead.isConverted || lead.stage === "Converted";
 
   return (
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
@@ -147,6 +179,45 @@ export default function LeadView() {
           </ProtectedAction>
         </div>
       </div>
+
+      {!isConverted ? (
+        <ProtectedAction module="lead" action="Edit">
+        <div className="mb-5 rounded-xl border border-green-200 bg-green-50 p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex-1">
+              <label className="mb-1 block text-sm font-semibold text-gray-700">
+                Stage after conversion
+              </label>
+              <select
+                value={selectedStage}
+                onChange={(event) => setSelectedStage(event.target.value)}
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm sm:max-w-md"
+                disabled={converting}
+              >
+                <option value="">Select a lead stage</option>
+                {leadStages.map((stage) => (
+                  <option key={stage._id} value={stage.leadName}>
+                    {stage.leadName}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              onClick={handleConvertLead}
+              disabled={converting || !selectedStage}
+              className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {converting ? "Converting..." : "Convert Lead"}
+            </button>
+          </div>
+        </div>
+        </ProtectedAction>
+      ) : (
+        <div className="mb-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700">
+          This lead is in the Converted Leads list. Current stage: {lead.stage || "—"}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* ── Contact Info ─────────────────────────────────────────────── */}

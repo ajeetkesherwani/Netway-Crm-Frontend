@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ProtectedAction from "../../components/ProtectedAction";
 import { createHardware } from "../../service/hardware";
+import { getHardwareTypeList } from "../../service/hardwareType";
 
 export default function HardwareCreate() {
     const navigate = useNavigate();
@@ -23,7 +24,18 @@ export default function HardwareCreate() {
         status: "active",
     });
     const [loading, setLoading] = useState(false);
+    const [hardwareTypes, setHardwareTypes] = useState([]);
+    const [typesLoading, setTypesLoading] = useState(true);
     const [error, setError] = useState("");
+
+    useEffect(() => {
+        getHardwareTypeList({ page: 1, limit: 1000 })
+            .then((response) => {
+                setHardwareTypes(Array.isArray(response?.data) ? response.data : []);
+            })
+            .catch((err) => setError(err.message || "Failed to load hardware types"))
+            .finally(() => setTypesLoading(false));
+    }, []);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -75,10 +87,6 @@ export default function HardwareCreate() {
                         
                         <input name="hardwareName" value={form.hardwareName} onChange={handleChange} className="w-full border p-2 rounded" required />
                     </div>
-                    {/* <div>
-            <label className="text-sm block mb-1">Hardware Type</label>
-            <input name="hardwareType" value={form.hardwareType} onChange={handleChange} className="w-full border p-2 rounded" />
-          </div> */}
                     <div>
                         <label className="text-sm block mb-1">Hardware Type
                             <span className="text-black-900 ml-1">*</span>
@@ -89,12 +97,31 @@ export default function HardwareCreate() {
                             onChange={handleChange}
                             className="w-full border p-2 rounded"
                             required
+                            disabled={typesLoading}
                         >
-                            <option value="">Select Hardware</option>
-                            <option value="router">Router</option>
-                            <option value="cable">Cable</option>
-                            <option value="switch">Switch</option>
+                            <option value="">
+                                {typesLoading ? "Loading hardware types..." : "Select hardware type"}
+                            </option>
+                            {/* {!hardwareTypes.some((hardwareType) =>
+                                hardwareType.name.toLowerCase() === "router"
+                            ) && <option value="router">Router (existing type)</option>} */}
+                            {/* {!hardwareTypes.some((hardwareType) =>
+                                hardwareType.name.toLowerCase() === "cable"
+                            ) && <option value="cable">Cable (existing type)</option>} */}
+                            {/* {!hardwareTypes.some((hardwareType) =>
+                                hardwareType.name.toLowerCase() === "switch"
+                            ) && <option value="switch">Switch (existing type)</option>} */}
+                            {hardwareTypes.map((hardwareType) => (
+                                <option key={hardwareType._id} value={hardwareType.name}>
+                                    {hardwareType.name}
+                                </option>
+                            ))}
                         </select>
+                        {!typesLoading && hardwareTypes.length === 0 && (
+                            <p className="mt-1 text-xs text-amber-700">
+                                No managed types exist yet; existing types remain available.
+                            </p>
+                        )}
                     </div>
                     <div>
                         <label className="text-sm block mb-1">Brand</label>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FaSearch,
@@ -7,8 +7,12 @@ import {
   FaEye,
   FaEdit,
   FaTrash,
+  FaDownload,
 } from "react-icons/fa";
+import * as XLSX from "xlsx";
 import { getLeads, deleteLead } from "../../service/lead";
+import { getLeadStages } from "../../service/leadStage";
+import { getZones, getAllSubZones } from "../../service/apiClient";
 import ProtectedAction from "../../components/ProtectedAction";
 import { usePermission } from "../../context/PermissionContext";
 import toast from "react-hot-toast";
@@ -32,6 +36,7 @@ function formatDate(dateStr) {
 
 function ActionMenu({ onView, onEdit, onDelete }) {
   const [open, setOpen] = useState(false);
+  const [openUp, setOpenUp] = useState(false);
   const ref = useRef(null);
   const { permissions } = usePermission();
 
@@ -53,13 +58,17 @@ function ActionMenu({ onView, onEdit, onDelete }) {
   return (
     <div className="relative flex justify-center" ref={ref}>
       <button
-        onClick={() => setOpen((v) => !v)}
+        onClick={(event) => {
+          const buttonRect = event.currentTarget.getBoundingClientRect();
+          setOpenUp(buttonRect.bottom + 140 > window.innerHeight);
+          setOpen((value) => !value);
+        }}
         className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500 hover:text-gray-800 transition"
       >
         <FaEllipsisV size={14} />
       </button>
       {open && (
-        <div className="absolute right-0 top-8 z-50 bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[130px]">
+        <div className={`absolute right-0 ${openUp ? "bottom-full mb-2" : "top-8"} z-50 bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[130px]`}>
           {permissions?.lead?.View && (
             <button
               onClick={() => { setOpen(false); onView(); }}
@@ -122,19 +131,41 @@ export default function ManageLead() {
   // Filters
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
-  const [category, setCategory] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [server, setServer] = useState("");
+  const [createdBy, setCreatedBy] = useState("");
+  const [area, setArea] = useState("");
+  const [zone, setZone] = useState("");
+  const [stage, setStage] = useState("");
+  const [areas, setAreas] = useState([]);
+  const [zones, setZones] = useState([]);
+  const [stages, setStages] = useState([]);
+  const [exporting, setExporting] = useState(false);
 
-  const fetchLeads = async (page = 1) => {
+  const buildFilterParams = useCallback(() => {
+    const params = {};
+    if (name) params.name = name;
+    if (mobile) params.mobile = mobile;
+    if (fromDate) params.fromDate = fromDate;
+    if (toDate) params.toDate = toDate;
+    if (server) params.server = server;
+    if (createdBy) params.createdBy = createdBy;
+    if (area) params.area = area;
+    if (zone) params.zone = zone;
+    if (stage) params.stage = stage;
+    return params;
+  }, [name, mobile, fromDate, toDate, server, createdBy, area, zone, stage]);
+
+  const fetchLeads = useCallback(async (page = 1) => {
     setLoading(true);
     try {
-      const params = { page, limit };
-      if (name) params.name = name;
-      if (mobile) params.mobile = mobile;
-      if (category) params.category = category;
-      if (fromDate) params.fromDate = fromDate;
-      if (toDate) params.toDate = toDate;
+      const params = {
+        ...buildFilterParams(),
+        page,
+        limit,
+        converted: false,
+      };
       const res = await getLeads(params);
       setLeads(res.data?.leads || []);
       setTotalCount(res.data?.totalCount || 0);
@@ -143,7 +174,17 @@ export default function ManageLead() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [buildFilterParams, limit]);
+
+  useEffect(() => {
+    Promise.all([getZones(), getAllSubZones(), getLeadStages()])
+      .then(([zoneResponse, areaResponse, leadStages]) => {
+        setAreas(Array.isArray(zoneResponse?.data) ? zoneResponse.data : []);
+        setZones(Array.isArray(areaResponse?.data) ? areaResponse.data : []);
+        setStages(leadStages);
+      })
+      .catch((err) => toast.error(err.message || "Failed to load lead filters"));
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -151,7 +192,56 @@ export default function ManageLead() {
       fetchLeads(1);
     }, 400);
     return () => clearTimeout(t);
-  }, [name, mobile, category, fromDate, toDate]);
+  }, [fetchLeads]);
+
+  const exportLeads = async () => {
+    setExporting(true);
+    try {
+      const exportLimit = 500;
+      const firstResponse = await getLeads({
+        ...buildFilterParams(),
+        page: 1,
+        limit: exportLimit,
+        converted: false,
+      });
+      const exportData = firstResponse.data?.leads || [];
+      const totalPages = firstResponse.data?.totalPages || 1;
+      for (let page = 2; page <= totalPages; page += 1) {
+        const response = await getLeads({
+          ...buildFilterParams(),
+          page,
+          limit: exportLimit,
+          converted: false,
+        });
+        exportData.push(...(response.data?.leads || []));
+      }
+
+      const worksheet = XLSX.utils.json_to_sheet(
+        exportData.map((lead, index) => ({
+          "S. No.": index + 1,
+          "User ID": lead.leadNumber || lead._id,
+          Name: lead.contactName || "",
+          Mobile: lead.contactNumber || "",
+          "Created By": lead.createdByName || "",
+          "Creator ID": lead.createdById || "",
+          Server: lead.serverName || "",
+          Area: lead.area || "",
+          Zone: lead.zone || "",
+          Stage: lead.stage || "",
+          "Service Required": lead.serviceRequired || "",
+          "Call Source": lead.callSource || "",
+          "Created Date/Time": formatDate(lead.createdAt),
+        }))
+      );
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Manage Leads");
+      XLSX.writeFile(workbook, "manage-leads.xlsx");
+    } catch (err) {
+      toast.error(err.message || "Failed to export leads");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const handleDelete = async (id) => {
     const result = await Swal.fire({
@@ -176,6 +266,23 @@ export default function ManageLead() {
 
   const totalPages = Math.ceil(totalCount / limit);
 
+  const resetFilters = () => {
+    const hadFilters = Boolean(
+      name || mobile || fromDate || toDate || server || createdBy || area || zone || stage
+    );
+    setName("");
+    setMobile("");
+    setFromDate("");
+    setToDate("");
+    setServer("");
+    setCreatedBy("");
+    setArea("");
+    setZone("");
+    setStage("");
+    setCurrentPage(1);
+    if (!hadFilters) fetchLeads(1);
+  };
+
   return (
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen flex flex-col">
       {/* Header */}
@@ -186,19 +293,30 @@ export default function ManageLead() {
             Total: <strong>{totalCount}</strong> leads
           </p>
         </div>
-        <ProtectedAction module="lead" action="Create">
+        <div className="flex flex-wrap items-center gap-2">
+          <ProtectedAction module="lead" action="Create">
+            <button
+              onClick={() => navigate("/sales/lead/create")}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-semibold"
+            >
+              <FaPlus size={12} /> Add Lead
+            </button>
+          </ProtectedAction>
           <button
-            onClick={() => navigate("/sales/lead/create")}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-semibold"
+            type="button"
+            onClick={exportLeads}
+            disabled={exporting}
+            className="flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <FaPlus size={12} /> Add Lead
+            <FaDownload size={12} />
+            {exporting ? "Preparing Excel..." : "Download as Excel"}
           </button>
-        </ProtectedAction>
+        </div>
       </div>
 
       {/* Filters */}
       <div className="bg-white border rounded-xl shadow-sm p-4 mb-5">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3 items-end">
           <div>
             <label className="block text-xs font-semibold text-gray-600 mb-1">Name</label>
             <div className="relative">
@@ -225,17 +343,6 @@ export default function ManageLead() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Category</label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-            >
-              <option value="">All Categories</option>
-              <option value="New Connection Request">New Connection Request</option>
-            </select>
-          </div>
-          <div>
             <label className="block text-xs font-semibold text-gray-600 mb-1">From Date</label>
             <input
               type="date"
@@ -253,38 +360,114 @@ export default function ManageLead() {
               className="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">Server</label>
+            <input
+              type="text"
+              placeholder="Search server..."
+              value={server}
+              onChange={(e) => setServer(e.target.value)}
+              className="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">Created By</label>
+            <input
+              type="text"
+              placeholder="Search creator..."
+              value={createdBy}
+              onChange={(e) => setCreatedBy(e.target.value)}
+              className="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">Area</label>
+            <select
+              value={area}
+              onChange={(e) => setArea(e.target.value)}
+              className="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+              <option value="">All Areas</option>
+              {areas.map((item) => (
+                <option key={item._id} value={item._id}>
+                  {item.zoneName || item.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">Zone</label>
+            <select
+              value={zone}
+              onChange={(e) => setZone(e.target.value)}
+              className="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+              <option value="">All Zones</option>
+              {zones.map((item) => (
+                <option key={item._id} value={item._id}>
+                  {item.name || item.subZoneName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">Stage</label>
+            <select
+              value={stage}
+              onChange={(e) => setStage(e.target.value)}
+              className="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+              <option value="">All Stages</option>
+              {stages.map((item) => (
+                <option key={item._id} value={item.leadName}>
+                  {item.leadName}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-        {(name || mobile || category || fromDate || toDate) && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => {
-              setName(""); setMobile(""); setCategory(""); setFromDate(""); setToDate("");
+              setCurrentPage(1);
+              fetchLeads(1);
             }}
-            className="mt-3 text-xs text-blue-600 hover:underline"
+            className="flex items-center gap-2 rounded-lg border border-blue-600 bg-white px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50"
           >
-            Clear Filters
+            <FaSearch size={12} /> Search
           </button>
-        )}
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+          >
+            Reset Filters
+          </button>
+        </div>
       </div>
 
       {/* Table */}
-      <div className="bg-white border rounded-xl shadow-sm flex-1 overflow-hidden">
+      <div className="bg-white border rounded-xl shadow-sm flex-1 overflow-visible">
         {loading ? (
           <div className="p-10 text-center text-gray-400">Loading...</div>
         ) : leads.length === 0 ? (
           <div className="p-10 text-center text-gray-400">No leads found.</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left whitespace-nowrap">
+          <div className="w-full min-w-0">
+            <table className="w-full table-fixed text-xs text-left [&_th]:px-1.5 [&_td]:px-1.5 [&_th]:py-2 [&_td]:py-2 [&_td]:break-words">
               <thead className="bg-gray-100 text-gray-600 uppercase text-xs font-semibold">
                 <tr>
-                  <th className="py-3 px-4 border-b">#</th>
+                  <th className="py-3 px-4 border-b">S. N</th>
                   <th className="py-3 px-4 border-b">Lead No.</th>
                   <th className="py-3 px-4 border-b">Contact</th>
                   <th className="py-3 px-4 border-b">Mobile</th>
                   <th className="py-3 px-4 border-b">Category</th>
+                  <th className="py-3 px-4 border-b">Stage</th>
                   <th className="py-3 px-4 border-b">Severity</th>
                   <th className="py-3 px-4 border-b">Source</th>
                   <th className="py-3 px-4 border-b">Area</th>
+                  <th className="py-3 px-4 border-b">Zone</th>
                   <th className="py-3 px-4 border-b">Assigned To</th>
                   <th className="py-3 px-4 border-b">Created</th>
                   <th className="py-3 px-4 border-b text-center">Action</th>
@@ -310,10 +493,14 @@ export default function ManageLead() {
                       <span className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded font-semibold">{lead.category || "-"}</span>
                     </td>
                     <td className="py-2.5 px-4">
+                      <span className={stageBadge(lead.stage)}>{lead.stage || "—"}</span>
+                    </td>
+                    <td className="py-2.5 px-4">
                       <span className={severityBadge(lead.severity)}>{lead.severity}</span>
                     </td>
                     <td className="py-2.5 px-4 text-gray-600">{lead.callSource}</td>
                     <td className="py-2.5 px-4 text-gray-600">{lead.area || "-"}</td>
+                    <td className="py-2.5 px-4 text-gray-600">{lead.zone || "-"}</td>
                     <td className="py-2.5 px-4 text-gray-600">
                       {lead.assignedTo || <span className="text-gray-400 italic text-xs">Unassigned</span>}
                     </td>
