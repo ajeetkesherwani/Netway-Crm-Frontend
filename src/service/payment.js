@@ -56,6 +56,40 @@ export const getFilteredPayments = async (queryString = "") => {
   };
 };
 
+export const getGatewayFailedPayments = async (queryString = "") => {
+  const res = await fetch(
+    `${BASE_URL}/payment/failedPayments${queryString ? `?${queryString}` : ""}`,
+    {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${getToken()}`,
+      },
+    }
+  );
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to fetch failed payments");
+  return { data: data.data || [], total: data.total || 0 };
+};
+
+export const getUnconfirmedGatewayPayments = async (queryString = "") => {
+  const res = await fetch(
+    `${BASE_URL}/payment/unconfirmedPayments${queryString ? `?${queryString}` : ""}`,
+    {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${getToken()}`,
+      },
+    }
+  );
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || "Failed to fetch unconfirmed payments");
+  }
+  return { data: data.data || [], total: data.total || 0 };
+};
+
 export const receivePayment = async (paymentId, payload) => {
   const res = await fetch(`${BASE_URL}/payment/${paymentId}/receive`, {
     method: "POST",

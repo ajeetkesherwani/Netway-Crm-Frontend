@@ -128,6 +128,7 @@ import OttPackageList from "./pages/Invoice/OttPackageList";
 import IptvPackageList from "./pages/Invoice/IptvPackageList";
 import CompletePaymentList from "./pages/Payment/SuccessPayment";
 import PendingPaymentList from "./pages/Payment/PendingPayment";
+import GatewayPaymentList from "./pages/Payment/GatewayPaymentList";
 import TicketReplyOptionCreate from "./pages/Setting/TicketReplyOptionCreate";
 import TicketResolutionOptionList from "./pages/Setting/TicketResolutionOptionList";
 import TicketResolutionOptionCreate from "./pages/Setting/TicketResolutionOptionCreate";
@@ -501,6 +502,14 @@ export default function App() {
 
             <Route path="/received/payment" element={<CompletePaymentList />} />
             <Route path="/pending/payment" element={<PendingPaymentList />} />
+            <Route
+              path="/failed/payment"
+              element={<GatewayPaymentList listType="failed" />}
+            />
+            <Route
+              path="/unconfirmed/payment"
+              element={<GatewayPaymentList listType="unconfirmed" />}
+            />
             <Route path="/add/payment" element={<AddPayment />} />
 
 

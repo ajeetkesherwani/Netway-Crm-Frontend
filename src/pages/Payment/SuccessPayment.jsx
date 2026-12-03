@@ -269,6 +269,24 @@ import PaymentFilter from "./PaymentFilter";
 import { getFilteredPayments } from "../../service/payment";
 import * as XLSX from "xlsx";
 
+const getAddedBy = (item) => {
+  const creator =
+    item.addedById && typeof item.addedById === "object"
+      ? item.addedById
+      : {};
+  return {
+    name:
+      item.addedByName ||
+      creator.staffName ||
+      creator.adminName ||
+      creator.resellerName ||
+      creator.lcoName ||
+      creator.name ||
+      "—",
+    role: item.addedByRole || item.addedByType || "",
+  };
+};
+
 export default function CompletePaymentList() {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -337,16 +355,20 @@ export default function CompletePaymentList() {
 
     const exportData = payments.map((item, index) => {
       const user = item.userId?.generalInformation || {};
+      const addedBy = getAddedBy(item);
       return {
         "S.No": index + 1,
         "Username": user.username || "—",
         "Name": user.name || "N/A",
-        "Invoice No": item.ReceiptNo || "—",
-        "Total Amount": item.totalAmount || item.amountToBePaid || 0,
-        "Paid Amount": item.amountToBePaid || 0,
+        "Invoice No": item.invoiceId?.invoiceNumber || item.invoiceNumber || item.ReceiptNo || "—",
+        "Total Amount": item.totalAmount || item.amountToBePaid || item.amount || 0,
+        "Paid Amount": item.amountToBePaid || item.amount || 0,
         "Payment Mode": item.PaymentMode || "Online",
-        "Paid Date": new Date(item.createdAt || item.PaymentDate).toLocaleDateString("en-IN"),
-        "Paid Time": new Date(item.createdAt || item.PaymentDate).toLocaleTimeString("en-IN"),
+        "Added By": addedBy.role ? `${addedBy.name} (${addedBy.role})` : addedBy.name,
+        "Paid Date": new Date(item.PaymentDate || item.createdAt).toLocaleDateString("en-IN"),
+        "Paid Time": new Date(item.PaymentDate || item.createdAt).toLocaleTimeString("en-IN"),
+        "Order ID": item.orderId || item.transactionNo || "—",
+        "Payment Status": item.paymentStatus || "Completed",
         // "Recharge Date": new Date(item.createdAt || item.PaymentDate).toLocaleDateString("en-IN"),
       };
     });
@@ -358,7 +380,7 @@ export default function CompletePaymentList() {
     ws["!cols"] = [
       { wch: 8 }, { wch: 20 }, { wch: 25 }, { wch: 15 },
       { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 },
-      { wch: 15 }, { wch: 15 },
+      { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 25 },
     ];
 
     const today = new Date().toISOString().slice(0, 10);
@@ -411,7 +433,10 @@ export default function CompletePaymentList() {
               <th className="px-3 py-2 border text-center">TOTAL</th>
               <th className="px-3 py-2 border text-center">PAID</th>
               <th className="px-3 py-2 border text-center">MODE</th>
+              <th className="px-3 py-2 border text-center">ADDED BY</th>
               <th className="px-3 py-2 border text-center">PAID DATE</th>
+              <th className="px-3 py-2 border text-center">ORDER ID</th>
+              <th className="px-3 py-2 border text-center">PAYMENT STATUS</th>
               {/* <th className="px-3 py-2 border text-center">RECHARGE DATE</th> */}
             </tr>
           </thead>
@@ -420,6 +445,7 @@ export default function CompletePaymentList() {
             {currentPayments.length > 0 ? (
               currentPayments.map((item, index) => {
                 const user = item.userId?.generalInformation || {};
+                const addedBy = getAddedBy(item);
                 return (
                   <tr key={item._id} className="hover:bg-gray-50">
                     <td className="border px-3 py-2 text-center font-medium">
@@ -433,18 +459,24 @@ export default function CompletePaymentList() {
                       <div className="text-gray-700 text-xs">
                         {user.name || "N/A"}
                       </div>
+                      {user.UserId && (
+                        <div className="text-gray-500 text-xs">{user.UserId}</div>
+                      )}
                     </td>
 
                     <td className="border px-3 py-2 text-center text-blue-600">
-                      {item.ReceiptNo || "—"}
+                      {item.invoiceId?.invoiceNumber ||
+                        item.invoiceNumber ||
+                        item.ReceiptNo ||
+                        "—"}
                     </td>
 
                     <td className="border px-3 py-2 text-center">
-                      ₹{item.totalAmount || item.amountToBePaid || 0}
+                      ₹{item.totalAmount || item.amountToBePaid || item.amount || 0}
                     </td>
 
                     <td className="border px-3 py-2 text-center text-green-600 font-semibold">
-                      ₹{item.amountToBePaid || 0}
+                      ₹{item.amountToBePaid || item.amount || 0}
                     </td>
 
                     <td className="border px-3 py-2 text-center">
@@ -452,22 +484,33 @@ export default function CompletePaymentList() {
                     </td>
 
                     <td className="border px-3 py-2 text-center">
-                      {new Date(item.createdAt || item.PaymentDate).toLocaleDateString("en-IN")}{" "}
+                      <div>{addedBy.name}</div>
+                      {addedBy.role && (
+                        <div className="text-xs text-gray-500">{addedBy.role}</div>
+                      )}
+                    </td>
+
+                    <td className="border px-3 py-2 text-center">
+                      {new Date(item.PaymentDate || item.createdAt).toLocaleDateString("en-IN")}{" "}
                       <br />
                       <span className="text-xs text-gray-500">
-                        {new Date(item.createdAt || item.PaymentDate).toLocaleTimeString("en-IN")}
+                        {new Date(item.PaymentDate || item.createdAt).toLocaleTimeString("en-IN")}
                       </span>
                     </td>
 
-                    {/* <td className="border px-3 py-2 text-center">
-                      {new Date(item.createdAt || item.PaymentDate).toLocaleDateString("en-IN")}
-                    </td> */}
+                    <td className="border px-3 py-2 text-center">
+                      {item.orderId || item.transactionNo || "—"}
+                    </td>
+
+                    <td className="border px-3 py-2 text-center text-green-700">
+                      {item.paymentStatus || "Completed"}
+                    </td>
                   </tr>
                 );
               })
             ) : (
               <tr>
-                <td colSpan="8" className="text-center py-8 text-gray-500">
+                <td colSpan="10" className="text-center py-8 text-gray-500">
                   No completed payments found.
                 </td>
               </tr>

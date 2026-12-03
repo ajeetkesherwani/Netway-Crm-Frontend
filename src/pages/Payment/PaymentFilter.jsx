@@ -5,6 +5,8 @@ import { getLcos } from "../../service/lco";
 import { getRetailers } from "../../service/retailer";
 import { getZones } from "../../service/apiClient";
 import { getAllSubZones } from "../../service/apiClient";
+import { getStaff } from "../../service/staffService";
+import { toast } from "react-hot-toast";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import SelectorWithSearchAndPagination from "../../components/SelectorWithSearchAndPagination";
@@ -15,6 +17,8 @@ export default function PaymentFilter({ setSearchParams }) {
   const [toDate, setToDate] = useState(null);
   const [name, setName] = useState("");
   const [status, setStatus] = useState("");
+  const [staffList, setStaffList] = useState([]);
+  const [createdBy, setCreatedBy] = useState("");
 
   // Selected values (store full object for _id)
   const [selectedLco, setSelectedLco] = useState(null);
@@ -39,6 +43,12 @@ export default function PaymentFilter({ setSearchParams }) {
   useEffect(() => {
     getZones().then((res) => setZones(res?.data || res || []));
     getAllSubZones().then((res) => setAreas(res?.data || res || []));
+  }, []);
+
+  useEffect(() => {
+    getStaff()
+      .then((res) => setStaffList(res?.data || []))
+      .catch((err) => toast.error(err.message || "Failed to fetch staff"));
   }, []);
 
   /* ───────────── OUTSIDE CLICK CLOSE ───────────── */
@@ -103,6 +113,7 @@ export default function PaymentFilter({ setSearchParams }) {
     setToDate(null);
     setName("");
     setStatus("");
+    setCreatedBy("");
     setSelectedLco(null);
     setSelectedReseller(null);
     setSelectedArea(null);
@@ -125,6 +136,7 @@ export default function PaymentFilter({ setSearchParams }) {
     if (selectedZone?._id) sp.set("area", selectedZone._id);
     if (selectedLco?._id) sp.set("lco", selectedLco._id);
     if (selectedReseller?._id) sp.set("reseller", selectedReseller._id);
+    if (createdBy) sp.set("createdBy", createdBy);
 
     setSearchParams(sp);
   };
@@ -144,6 +156,29 @@ export default function PaymentFilter({ setSearchParams }) {
             placeholder="Search by name, mobile or email"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
           />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Created By
+          </label>
+          <select
+            value={createdBy}
+            onChange={(e) => setCreatedBy(e.target.value)}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">All Staff</option>
+            {staffList.map((staff) => {
+              const staffName =
+                staff.staffName || staff.name || staff.userName || "Unnamed Staff";
+              const roleName = staff.role?.roleName || "Staff";
+              return (
+                <option key={staff._id} value={staff._id}>
+                  {staffName} ({roleName})
+                </option>
+              );
+            })}
+          </select>
         </div>
 
         {/* From Date */}
@@ -176,7 +211,7 @@ export default function PaymentFilter({ setSearchParams }) {
         </div>
 
         {/* Status */}
-        <div>
+        {/* <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
             Status
           </label>
@@ -189,9 +224,8 @@ export default function PaymentFilter({ setSearchParams }) {
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
             <option value="suspended">Suspended</option>
-            {/* Add more if needed */}
           </select>
-        </div>
+        </div> */}
 
         {/* Zone */}
         <div ref={zoneRef} className="relative">
@@ -292,7 +326,7 @@ export default function PaymentFilter({ setSearchParams }) {
         </div>
 
         {/* Reseller */}
-        <div className="relative">
+        {/* <div className="relative">
           <label className="block text-sm font-medium text-gray-700 mb-1">
             Reseller
           </label>
@@ -304,10 +338,10 @@ export default function PaymentFilter({ setSearchParams }) {
             getDetails={loadResellers}
             inputClassName="py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 px-4"
           />
-        </div>
+        </div> */}
 
         {/* LCO */}
-        <div className="relative">
+        {/* <div className="relative">
           <label className="block text-sm font-medium text-gray-700 mb-1">
             LCO
           </label>
@@ -319,7 +353,7 @@ export default function PaymentFilter({ setSearchParams }) {
             getDetails={loadLcos}
             inputClassName="py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 px-4"
           />
-        </div>
+        </div> */}
       </div>
 
       {/* Buttons */}

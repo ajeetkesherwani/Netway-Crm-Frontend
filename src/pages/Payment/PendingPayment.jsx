@@ -5,6 +5,24 @@ import { getFilteredPayments, receivePayment, updatePendingPayment } from "../..
 import * as XLSX from "xlsx";
 import { FaEllipsisV, FaEdit } from "react-icons/fa";
 
+const getAddedBy = (item) => {
+  const creator =
+    item.addedById && typeof item.addedById === "object"
+      ? item.addedById
+      : {};
+  return {
+    name:
+      item.addedByName ||
+      creator.staffName ||
+      creator.adminName ||
+      creator.resellerName ||
+      creator.lcoName ||
+      creator.name ||
+      "—",
+    role: item.addedByRole || item.addedByType || "",
+  };
+};
+
 export default function PendingPaymentList() {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -171,6 +189,7 @@ export default function PendingPaymentList() {
 
     const exportData = payments.map((item, index) => {
       const user = item.userId?.generalInformation || {};
+      const addedBy = getAddedBy(item);
       return {
         "S.No": index + 1,
         "Username": user.username || "—",
@@ -179,6 +198,7 @@ export default function PendingPaymentList() {
         "Expected Amount": item.amountToBePaid || Math.max(0, -Number(item.dueAmount || 0)),
         "Wallet Balance After Payment": item.dueAmount || 0,
         "Payment Mode": item.PaymentMode || "Online",
+        "Added By": addedBy.role ? `${addedBy.name} (${addedBy.role})` : addedBy.name,
         "Payment Date": new Date(item.createdAt || item.PaymentDate).toLocaleDateString("en-IN"),
         "Payment Time": new Date(item.createdAt || item.PaymentDate).toLocaleTimeString("en-IN"),
         // "Recharge Date": new Date(item.createdAt || item.PaymentDate).toLocaleDateString("en-IN"),
@@ -246,6 +266,7 @@ export default function PendingPaymentList() {
               <th className="px-3 py-2 border text-center">WALLET BALANCE</th>
               <th className="px-3 py-2 border text-center">MODE</th>
               <th className="px-3 py-2 border text-center">PAYMENT DATE</th>
+              <th className="px-3 py-2 border text-center">ADDED BY</th>
               <th className="px-3 py-2 border text-center">ACTION</th>
               {/* <th className="px-3 py-2 border text-center">RECHARGE DATE</th> */}
             </tr>
@@ -255,6 +276,7 @@ export default function PendingPaymentList() {
             {currentPayments.length > 0 ? (
               currentPayments.map((item, index) => {
                 const user = item.userId?.generalInformation || {};
+                const addedBy = getAddedBy(item);
                 return (
                   <tr key={item._id} className="hover:bg-gray-50">
                     <td className="border px-3 py-2 text-center font-medium">
@@ -291,6 +313,12 @@ export default function PendingPaymentList() {
                       <span className="text-xs text-gray-500">
                         {new Date(item.createdAt || item.PaymentDate).toLocaleTimeString("en-IN")}
                       </span>
+                    </td>
+                    <td className="border px-3 py-2 text-center">
+                      <div>{addedBy.name}</div>
+                      {addedBy.role && (
+                        <div className="text-xs text-gray-500">{addedBy.role}</div>
+                      )}
                     </td>
                     <td className="border px-3 py-2 text-center relative">
                       <button
@@ -335,7 +363,7 @@ export default function PendingPaymentList() {
               })
             ) : (
               <tr>
-                <td colSpan="8" className="text-center py-8 text-gray-500">
+                <td colSpan="9" className="text-center py-8 text-gray-500">
                   No pending payments found.
                 </td>
               </tr>
