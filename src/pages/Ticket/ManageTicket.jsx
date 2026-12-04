@@ -185,7 +185,7 @@ export default function ManageTicket() {
           >
             All Ticket
           </button>
-          <input
+          {/* <input
             type="text"
             value={selectedServerType}
             onChange={(e) => {
@@ -194,7 +194,7 @@ export default function ManageTicket() {
             }}
             placeholder="Search Server Type..."
             className="px-3 py-1 ml-2 rounded text-sm border focus:outline-none bg-white text-gray-800 w-40"
-          />
+          /> */}
         </div>
         <div className="relative w-80">
           <input

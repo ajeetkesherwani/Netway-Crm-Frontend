@@ -392,20 +392,20 @@ export default function UserList() {
         <>
           {/* Desktop */}
           <div className="hidden md:block overflow-x-auto">
-            <table className="min-w-[800px] w-full border border-gray-200 divide-y divide-gray-200 text-[13px]">
+            <table className="min-w-[800px] w-full border border-gray-200 border-collapse divide-y divide-gray-200 text-[13px]">
               <thead className="bg-gray-100">
                 <tr>
-                  <th className="px-[2px] py-[2px] text-left">S.No</th>
-                  <th className="px-[2px] py-[2px] text-left">Name</th>
-                  <th className="px-[2px] py-[2px] text-left">Email</th>
-                  <th className="px-[2px] py-[2px] text-left">Phone</th>
-                  <th className="px-[2px] py-[2px] text-left">Current Plan</th>
-                  <th className="px-[2px] py-[2px] text-left">Package End Date</th>
-                  <th className="px-[2px] py-[2px] text-left">Due Balance</th>
-                  <th className="px-[2px] py-[2px] text-left">Address</th>
-                  <th className="px-[2px] py-[2px] text-left">Status</th>
+                  <th className="border border-gray-200 px-[2px] py-[2px] text-left">S.No</th>
+                  <th className="border border-gray-200 px-[2px] py-[2px] text-left">Name</th>
+                  <th className="border border-gray-200 px-[2px] py-[2px] text-left">Email</th>
+                  <th className="border border-gray-200 px-[2px] py-[2px] text-left">Phone</th>
+                  <th className="border border-gray-200 px-[2px] py-[2px] text-left">Current Plan</th>
+                  <th className="border border-gray-200 px-[2px] py-[2px] text-left">Expiry Date</th>
+                  <th className="border border-gray-200 px-[2px] py-[2px] text-left">Due Balance</th>
+                  <th className="border border-gray-200 px-[2px] py-[2px] text-left">Address</th>
+                  <th className="border border-gray-200 px-[2px] py-[2px] text-left">Status</th>
                   {!isDeletedDashboardList && (
-                    <th className="px-[2px] py-[2px] text-left">Action</th>
+                    <th className="border border-gray-200 px-[2px] py-[2px] text-left">Action</th>
                   )}
                 </tr>
               </thead>
@@ -413,10 +413,10 @@ export default function UserList() {
               <tbody className="divide-y divide-gray-200">
                 {displayedUsers.map((user, index) => (
                   <tr key={user._id} className="hover:bg-gray-50">
-                    <td className="px-[2px] py-[2px]">{index + 1}</td>
+                    <td className="border border-gray-200 px-[2px] py-[2px]">{index + 1}</td>
 
                     <td
-                      className={`px-[2px] py-[2px] ${
+                      className={`border border-gray-200 px-[2px] py-[2px] ${
                         isDeletedDashboardList
                           ? ""
                           : "hover:underline cursor-pointer"
@@ -430,25 +430,25 @@ export default function UserList() {
                       {user.generalInformation?.name}
                     </td>
 
-                    <td className="px-[2px] py-[2px]">
+                    <td className="border border-gray-200 px-[2px] py-[2px]">
                       {user.generalInformation?.email}
                     </td>
-                    <td className="px-[2px] py-[2px]">
+                    <td className="border border-gray-200 px-[2px] py-[2px]">
                       {user.generalInformation?.phone}
                     </td>
 
-                    <td className="px-[2px] py-[2px]">
+                    <td className="border border-gray-200 px-[2px] py-[2px]">
                       {getListPlan(user)?.packageName ||
                         getListPlan(user)?.planName ||
                         "--"}
                     </td>
 
-                    <td className="px-[2px] py-[2px]">
+                    <td className="border border-gray-200 px-[2px] py-[2px]">
                       {getListPlan(user)?.expiryDate
                         ? new Date(getListPlan(user).expiryDate).toLocaleDateString("en-IN")
                         : "--"}
                     </td>
-                    <td className="px-[2px] py-[2px]">
+                    <td className="border border-gray-200 px-[2px] py-[2px]">
   {Number(user.walletBalance) < 0 ? (
     <span className="bg-red-100 text-red-700 font-semibold px-2 py-1 rounded">
       ₹-{Math.abs(Number(user.walletBalance)).toFixed(2)}
@@ -462,12 +462,12 @@ export default function UserList() {
                         : "--"}
                     </td> */}
 
-                    <td className="px-[2px] py-[2px]">
+                    <td className="border border-gray-200 px-[2px] py-[2px]">
                       {user.addressDetails?.permanentAddress?.addressine1 ||
                         "--"}
                     </td>
 
-                    <td className="px-[2px] py-[2px]">
+                    <td className="border border-gray-200 px-[2px] py-[2px]">
                       <span
                         className={`px-2 py-1 rounded text-xs ${user.status === "active"
                           ? "bg-green-100 text-green-700"
@@ -479,7 +479,7 @@ export default function UserList() {
                     </td>
 
                     {!isDeletedDashboardList && (
-                      <td className="px-[2px] py-[2px] relative text-center">
+                      <td className="border border-gray-200 px-[2px] py-[2px] relative text-center">
                       <button
                         onClick={(e) => {
                           e.stopPropagation();

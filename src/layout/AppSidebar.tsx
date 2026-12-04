@@ -7,7 +7,7 @@ import {
   GridIcon,
   HorizontaLDots,
   ListIcon,
-  FileIcon,
+  // FileIcon,
   UserIcon,
   DollarLineIcon,
   TaskIcon,
@@ -17,7 +17,6 @@ import {
   BoxIconLine,
   LockIcon,
   PieChartIcon,
-  PaperPlaneIcon,
 } from "../icons";
 import { LuWarehouse } from "react-icons/lu";
 
@@ -255,6 +254,10 @@ const AppSidebar: React.FC = () => {
       salesSubItems.push({ name: "Create Lead", path: "/sales/lead/create" });
     if (permissions.lead?.Listing)
       salesSubItems.push({ name: "Manage Lead", path: "/sales/lead/manage" });
+    salesSubItems.push({
+      name: "Connection Request",
+      path: "/connection-request",
+    });
     if (permissions.lead?.ConvertedList)
       salesSubItems.push({ name: "Converted Lead", path: "/sales/lead/converted" });
     if (salesSubItems.length > 0)
@@ -602,19 +605,6 @@ if (stockManagementSubItems.length > 0) {
           },
         ]
         : []),
-      ...(permissions
-        ?
-        [
-          {
-            icon: <PaperPlaneIcon />,
-            name: "Connection Request",
-            subItems: [
-              { name: "Connection Request", path: "/connection-request" },
-            ],
-          },
-        ]
-        : []
-      ),
     ]);
 
     // ]);

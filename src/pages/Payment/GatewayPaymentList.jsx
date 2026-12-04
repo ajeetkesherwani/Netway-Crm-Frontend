@@ -3,10 +3,14 @@ import { toast } from "react-hot-toast";
 import * as XLSX from "xlsx";
 import PaymentFilter from "./PaymentFilter";
 import {
+  deletePayment,
   getGatewayFailedPayments,
   getUnconfirmedGatewayPayments,
+  receivePayment,
+  updateFailedGatewayPayment,
 } from "../../service/payment";
 import PaymentListSummary from "./PaymentListSummary";
+import { FaArrowRight, FaCheck, FaEllipsisV, FaTrashAlt } from "react-icons/fa";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -34,6 +38,8 @@ export default function GatewayPaymentList({ listType }) {
   const [total, setTotal] = useState(0);
   const [summary, setSummary] = useState({ count: 0, amount: 0 });
   const [searchParams, setSearchParams] = useState(new URLSearchParams());
+  const [openMenuId, setOpenMenuId] = useState(null);
+  const [processingPaymentId, setProcessingPaymentId] = useState(null);
 
   const fetchPayments = useCallback(
     async (params, resetPage = true) => {
@@ -78,6 +84,48 @@ export default function GatewayPaymentList({ listType }) {
     startIndex,
     startIndex + ITEMS_PER_PAGE
   );
+
+  const handlePaymentAction = async (payment, action) => {
+    const receipt = getInvoiceNumber(payment);
+    const prompts = {
+      "move-to-unconfirmed": `Move payment ${receipt} to the unconfirmed payment list?`,
+      "mark-success": `Manually mark payment ${receipt} as successful? This may activate the customer's package.`,
+      "mark-failed": `Mark payment ${receipt} as failed?`,
+      delete: `Delete payment ${receipt}? This cannot be undone.`,
+    };
+    if (!window.confirm(prompts[action])) return;
+
+    setOpenMenuId(null);
+    setProcessingPaymentId(payment._id);
+    try {
+      if (action === "delete") {
+        await deletePayment(payment._id, payment.recordType);
+        toast.success("Payment deleted");
+      } else if (action === "mark-success" && payment.recordType === "Payment") {
+        await receivePayment(payment._id, {
+          amountToBePaid: getAmount(payment),
+          paymentMode: payment.PaymentMode || "Online",
+          transactionNo: payment.transactionNo || "",
+          manualConfirmation: true,
+        });
+        toast.success("Payment marked successful");
+      } else {
+        await updateFailedGatewayPayment(payment._id, action, payment.recordType);
+        toast.success(
+          action === "move-to-unconfirmed"
+            ? "Payment moved to unconfirmed payments"
+            : action === "mark-failed"
+              ? "Payment moved to failed payments"
+              : "Payment marked successful and package activated"
+        );
+      }
+      await fetchPayments(searchParams, false);
+    } catch (error) {
+      toast.error(error.message || "Failed to update payment");
+    } finally {
+      setProcessingPaymentId(null);
+    }
+  };
 
   const downloadExcel = () => {
     if (!payments.length) {
@@ -172,6 +220,7 @@ export default function GatewayPaymentList({ listType }) {
               <th className="border px-3 py-2 text-center">ORDER ID</th>
               {/* <th className="border px-3 py-2 text-center">GATEWAY STATUS</th> */}
               <th className="border px-3 py-2 text-center">PAYMENT STATUS</th>
+              <th className="border px-3 py-2 text-center">ACTION</th>
             </tr>
           </thead>
           <tbody>
@@ -179,6 +228,8 @@ export default function GatewayPaymentList({ listType }) {
               currentPayments.map((payment, index) => {
                 const general = payment.userId?.generalInformation || {};
                 const status = payment.paymentStatus || "Unknown";
+                const gatewayIsProcessing =
+                  payment.recordType === "PlanPayment" && status === "Processing";
                 return (
                   <tr key={`${payment.orderId || "payment"}-${payment._id}`} className="hover:bg-gray-50">
                     <td className="border px-3 py-2 text-center">
@@ -227,12 +278,79 @@ export default function GatewayPaymentList({ listType }) {
                         {status}
                       </span>
                     </td>
+                    <td className="relative border px-3 py-2 text-center">
+                      <button
+                        type="button"
+                        aria-label={`Actions for ${getInvoiceNumber(payment)}`}
+                        disabled={processingPaymentId === payment._id}
+                        onClick={() =>
+                          setOpenMenuId(openMenuId === payment._id ? null : payment._id)
+                        }
+                        className="rounded p-2 text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                      >
+                        <FaEllipsisV />
+                      </button>
+                      {openMenuId === payment._id && (
+                        <div className="absolute right-2 top-10 z-20 w-52 rounded border bg-white py-1 text-left shadow-lg">
+                          {isFailedList ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handlePaymentAction(payment, "move-to-unconfirmed")
+                                }
+                                className="flex w-full items-center gap-2 px-3 py-2 text-sm text-amber-700 hover:bg-amber-50"
+                              >
+                                <FaArrowRight /> Move to Unconfirmed
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handlePaymentAction(payment, "mark-success")}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-sm text-green-700 hover:bg-green-50"
+                              >
+                                <FaCheck /> Mark Success
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled={gatewayIsProcessing}
+                                title={gatewayIsProcessing ? "Gateway payment is processing" : undefined}
+                                onClick={() => handlePaymentAction(payment, "mark-success")}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-sm text-green-700 hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                <FaCheck /> Make Payment Successful
+                              </button>
+                              <button
+                                type="button"
+                                disabled={gatewayIsProcessing}
+                                title={gatewayIsProcessing ? "Gateway payment is processing" : undefined}
+                                onClick={() => handlePaymentAction(payment, "mark-failed")}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                <FaArrowRight /> Move to Failed
+                              </button>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            disabled={gatewayIsProcessing}
+                            title={gatewayIsProcessing ? "Gateway payment is processing" : undefined}
+                            onClick={() => handlePaymentAction(payment, "delete")}
+                            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <FaTrashAlt /> Delete
+                          </button>
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 );
               })
             ) : (
               <tr>
-                <td colSpan="11" className="py-8 text-center text-gray-500">
+                <td colSpan="10" className="py-8 text-center text-gray-500">
                   No {isFailedList ? "failed" : "unconfirmed"} payments found.
                 </td>
               </tr>

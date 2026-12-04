@@ -519,7 +519,7 @@ export default function AddPayment() {
                 if (prefilledUserId) {
                     const foundUser = users.find((u) => u._id === prefilledUserId);
                     if (foundUser) {
-                        handleSelectUser(foundUser);
+                        handleSelectUser(foundUser, location.state?.amountToBePaid);
                     }
                 }
             } catch (err) {
@@ -554,7 +554,7 @@ export default function AddPayment() {
     }, [search, allUsers, selectedUser]);
 
     // Select user
-    const handleSelectUser = async (user) => {
+    const handleSelectUser = async (user, prefilledAmount) => {
         setSelectedUser(user);
         const name = user.generalInformation?.name || "Unknown User";
         setSearch(name);
@@ -570,8 +570,16 @@ export default function AddPayment() {
             // ────────────────────────────────────────────────
 
             setTotalAmount(balance);
-            setDueAmount(balance);
-            setAmountToBePaid("");
+            const walletDue = Math.max(0, -balance);
+            const requestedAmount = Number(prefilledAmount);
+            const amountToPrefill =
+                prefilledAmount !== undefined &&
+                Number.isFinite(requestedAmount) &&
+                requestedAmount > 0
+                    ? Math.min(requestedAmount, walletDue)
+                    : 0;
+            setAmountToBePaid(amountToPrefill ? String(amountToPrefill) : "");
+            setDueAmount(balance + amountToPrefill);
             setFullPaid(false);
         } catch (err) {
             setError("Failed to load wallet balance");

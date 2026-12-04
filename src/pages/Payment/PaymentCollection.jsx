@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { FaSearch } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
+import { FaMoneyBillWave, FaSearch } from "react-icons/fa";
 import { toast } from "react-hot-toast";
 import { getPaymentCollection } from "../../service/payment";
 import PaymentFilter from "./PaymentFilter";
@@ -23,6 +24,7 @@ const formatAmount = (value) =>
   })}`;
 
 export default function PaymentCollection() {
+  const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
   const [filterParams, setFilterParams] = useState(new URLSearchParams());
@@ -108,12 +110,13 @@ export default function PaymentCollection() {
               <th className="border px-3 py-2">INVOICE DATE</th>
               <th className="border px-3 py-2">DUE DATE</th>
               <th className="border px-3 py-2">ADD BY</th>
+              <th className="border px-3 py-2 text-center">ACTION</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={9} className="px-3 py-8 text-center text-gray-500">
+                <td colSpan={10} className="px-3 py-8 text-center text-gray-500">
                   Loading collection list...
                 </td>
               </tr>
@@ -145,11 +148,47 @@ export default function PaymentCollection() {
                       <div className="text-xs text-gray-500">{item.addedByType}</div>
                     )}
                   </td>
+                  {/* <td className="border px-3 py-2 text-center">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate("/add/payment", {
+                          state: {
+                            userId: item._id,
+                            amountToBePaid: Math.abs(
+                              Number(item.walletBalance || 0)
+                            ),
+                          },
+                        })
+                      }
+                      className="inline-flex items-center gap-2 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
+                    >
+                      <FaMoneyBillWave aria-hidden="true" />
+                      Pay Now
+                    </button>
+                  </td> */}
+                  <td className="border px-2 py-1 text-center whitespace-nowrap">
+  <button
+    type="button"
+    onClick={() =>
+      navigate("/add/payment", {
+        state: {
+          userId: item._id,
+          amountToBePaid: Math.abs(Number(item.walletBalance || 0)),
+        },
+      })
+    }
+    className="inline-flex items-center gap-1 rounded bg-green-600 px-1.5 py-1 text-[10px] font-medium leading-none text-white hover:bg-green-700 whitespace-nowrap"
+  >
+    <FaMoneyBillWave className="text-[10px]" />
+    Pay Now
+  </button>
+</td>
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={9} className="px-3 py-8 text-center text-gray-500">
+                <td colSpan={10} className="px-3 py-8 text-center text-gray-500">
                   No users with negative wallet balances.
                 </td>
               </tr>
