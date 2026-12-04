@@ -304,7 +304,7 @@ const UserRechargePackage = () => {
         fetchCurrentPlan();
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || "Something went wrong.", {
+      toast.error(err?.message || err?.response?.data?.message || "Something went wrong.", {
         position: "top-center",
         autoClose: 6000,
       });

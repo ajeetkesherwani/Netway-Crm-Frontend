@@ -151,7 +151,7 @@ export default function PackageList() {
       );
       toast.success(`Package is now ${newStatus}`);
     } catch (err) {
-      toast.error("Failed to update status");
+      toast.error(err?.message || "Failed to update status");
       console.error(err);
     }
     setOpenMenuId(null);

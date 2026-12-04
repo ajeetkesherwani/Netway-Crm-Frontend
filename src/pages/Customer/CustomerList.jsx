@@ -189,7 +189,7 @@ export default function UserList() {
         await loadUsers(); // refresh list
         setOpenMenuId(null);
       } catch (err) {
-        toast.error(err.response?.data?.message || "Failed to delete user ❌");
+        toast.error(err?.message || err?.response?.data?.message || "Failed to delete user ❌");
       }
     }
   };
@@ -202,7 +202,7 @@ export default function UserList() {
       setOpenStatusModalId(null);
     } catch (err) {
       toast.error(
-        err.response?.data?.message || "Failed to update user status ❌"
+        err?.message || err?.response?.data?.message || "Failed to update user status ❌"
       );
     }
   };

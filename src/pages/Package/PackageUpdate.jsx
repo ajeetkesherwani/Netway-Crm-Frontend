@@ -864,7 +864,7 @@ export default function PackageUpdate() {
       toast.success("Package updated successfully!");
       navigate("/package/list");
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Failed to update package");
+      toast.error(err?.message || err?.response?.data?.message || "Failed to update package");
       console.error("Update error:", err?.response?.data || err);
     } finally {
       setSaving(false);
