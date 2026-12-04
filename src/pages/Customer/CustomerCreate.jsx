@@ -639,7 +639,7 @@ export default function CreateUser() {
       toast.success("Customer created successfully");
       navigate("/user/list");
     } catch (err) {
-      toast.error("Failed to create customer");
+      toast.error(err?.message || "Failed to create customer");
     }
   };
 

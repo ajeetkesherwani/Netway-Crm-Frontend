@@ -929,7 +929,7 @@ export default function CustomerUpdate() {
       navigate("/user/list");
     } catch (err) {
       console.error("Update error:", err);
-      toast.error(err.response?.data?.message || "Update failed");
+      toast.error(err?.message || err?.response?.data?.message || "Update failed");
     } finally {
       setLoading(false);
     }
