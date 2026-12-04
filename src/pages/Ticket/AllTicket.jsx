@@ -1158,8 +1158,8 @@ export default function AllTicket() {
         </p>
       ) : (
         <>
-          <div className="bg-white shadow-lg rounded-lg border overflow-hidden">
-            <div className="hidden md:grid grid-cols-12 bg-gradient-to-r from-blue-50 to-blue-100 border-b font-semibold text-sm text-gray-800 py-4 px-6 gap-4">
+          <div className="bg-white border border-gray-200 overflow-hidden">
+            <div className="hidden md:grid grid-cols-12 bg-gray-100 border-b border-gray-200 text-[12px] font-semibold text-gray-600 uppercase tracking-wide px-0 py-0 gap-0 [&>*]:border-r [&>*]:border-gray-200 [&>*]:px-3 [&>*]:py-2">
               <div>S.No</div>
               <div>Ticket No</div>
               <div>User ID</div>
@@ -1177,7 +1177,7 @@ export default function AllTicket() {
               tickets.map((ticket, index) => (
                 <div
                   key={ticket._id}
-                  className="grid grid-cols-2 md:grid-cols-12 items-center text-sm text-gray-700 border-b last:border-b-0 hover:bg-gray-50 px-4 md:px-6 py-4 gap-4 transition"
+                  className="grid grid-cols-2 md:grid-cols-12 items-center text-[12px] text-gray-700 border-b border-gray-200 last:border-b-0 hover:bg-gray-50 px-0 py-0 gap-0 transition [&>*]:border-r [&>*]:border-gray-200 [&>*]:px-3 [&>*]:py-1.5"
                 >
                   <div className="font-medium">
                     {(page - 1) * limit + index + 1}

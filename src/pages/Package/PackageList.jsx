@@ -423,9 +423,9 @@ export default function PackageList() {
                     <td className="px-3 py-1.5">
                       {pkg.IppactId || "0"}
                     </td>
-                    <td className="px-3 py-1.5">
+                    {/* <td className="px-3 py-1.5">
                       {pkg.servertype || "—"}
-                    </td>
+                    </td> */}
 
                     <td className="px-3 py-1.5">
                       {pkg.basePrice?.toFixed(2) || "0.00"}

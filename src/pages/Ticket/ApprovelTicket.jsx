@@ -262,6 +262,8 @@ export default function ApprovalTicket() {
   const [error, setError] = useState("");
   const [totalPages, setTotalPages] = useState(1);
   const [menuOpen, setMenuOpen] = useState(null);
+  const [selectedTicketIds, setSelectedTicketIds] = useState([]);
+  const [isBulkUpdating, setIsBulkUpdating] = useState(false);
   const navigate = useNavigate();
   const menuRefs = useRef({});
 
@@ -281,6 +283,7 @@ export default function ApprovalTicket() {
 
   const loadTickets = useCallback(async () => {
     setLoading(true);
+    setSelectedTicketIds([]);
     try {
       const searchParamsVal = getSearchParamsVal(searchParams);
       const queryParams = new URLSearchParams(searchParamsVal);
@@ -364,6 +367,7 @@ export default function ApprovalTicket() {
       await updateTicket(id, { status: "Closed" });
       toast.success("Ticket approved and moved to Closed.");
       setTickets((prev) => prev.filter((t) => t._id !== id));
+      setSelectedTicketIds((prev) => prev.filter((ticketId) => ticketId !== id));
     } catch (err) {
       toast.error("Failed to approve ticket.");
     } finally {
@@ -376,10 +380,71 @@ export default function ApprovalTicket() {
       await updateTicket(id, { status: "Assigned" });
       toast.success("Ticket disapproved and sent back to Assigned.");
       setTickets((prev) => prev.filter((t) => t._id !== id));
+      setSelectedTicketIds((prev) => prev.filter((ticketId) => ticketId !== id));
     } catch (err) {
       toast.error("Failed to disapprove ticket.");
     } finally {
       setMenuOpen(null);
+    }
+  };
+
+  const handleTicketSelection = (ticketId, isSelected) => {
+    setSelectedTicketIds((prev) =>
+      isSelected
+        ? prev.includes(ticketId)
+          ? prev
+          : [...prev, ticketId]
+        : prev.filter((id) => id !== ticketId)
+    );
+  };
+
+  const handleSelectAllTickets = (isSelected) => {
+    setSelectedTicketIds(isSelected ? tickets.map((ticket) => ticket._id) : []);
+  };
+
+  const handleBulkAction = async (status) => {
+    if (selectedTicketIds.length === 0 || isBulkUpdating) return;
+
+    const selectedIds = [...selectedTicketIds];
+    const isApproving = status === "Closed";
+    setIsBulkUpdating(true);
+    setMenuOpen(null);
+
+    const results = await Promise.allSettled(
+      selectedIds.map((id) => updateTicket(id, { status }))
+    );
+    const successfulIds = [];
+    const failedResults = [];
+
+    results.forEach((result, index) => {
+      if (result.status === "fulfilled") {
+        successfulIds.push(selectedIds[index]);
+      } else {
+        failedResults.push(result);
+        console.error(
+          `Failed to ${isApproving ? "approve" : "disapprove"} ticket ${selectedIds[index]}:`,
+          result.reason
+        );
+      }
+    });
+
+    const successfulIdSet = new Set(successfulIds);
+    setTickets((prev) => prev.filter((ticket) => !successfulIdSet.has(ticket._id)));
+    setSelectedTicketIds((prev) =>
+      prev.filter((id) => !successfulIdSet.has(id))
+    );
+    setIsBulkUpdating(false);
+
+    if (failedResults.length > 0) {
+      toast.error(
+        `${successfulIds.length} ticket(s) updated; ${failedResults.length} failed.`
+      );
+    } else {
+      toast.success(
+        isApproving
+          ? `${successfulIds.length} ticket(s) approved and moved to Closed.`
+          : `${successfulIds.length} ticket(s) disapproved and sent back to Assigned.`
+      );
     }
   };
 
@@ -464,15 +529,62 @@ export default function ApprovalTicket() {
 
       <TicketFilter setSearchParams={setSearchParams} />
 
+      {selectedTicketIds.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center justify-end gap-3">
+          <span className="text-sm text-gray-600">
+            {selectedTicketIds.length} selected
+          </span>
+          <ProtectedAction module="tickets" action="ApprovalTicketApprove">
+            <button
+              type="button"
+              onClick={() => handleBulkAction("Closed")}
+              disabled={isBulkUpdating}
+              className="flex items-center gap-2 rounded bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <FaCheckCircle />
+              Approve Selected
+            </button>
+          </ProtectedAction>
+          <ProtectedAction module="tickets" action="ApprovalTicketDisapprove">
+            <button
+              type="button"
+              onClick={() => handleBulkAction("Assigned")}
+              disabled={isBulkUpdating}
+              className="flex items-center gap-2 rounded bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <FaTimesCircle />
+              Disapprove Selected
+            </button>
+          </ProtectedAction>
+        </div>
+      )}
+
       {loading ? (
         <p className="text-center py-16 text-gray-500 text-lg animate-pulse">
           Loading Approval Tickets (Fixed)...
         </p>
       ) : (
         <>
-          <div className="bg-white-500 shadow-lg rounded-lg border relative z-1">
+          <div className="bg-white border border-gray-200 relative z-1">
             {/* Header */}
-            <div className="hidden md:grid grid-cols-11 bg-gradient-to-r from-blue-50 to-blue-100 border-b font-semibold text-sm text-gray-800 py-4 px-6 gap-4">
+            <div className="hidden md:grid grid-cols-12 bg-gray-100 border-b border-gray-200 text-[12px] font-semibold text-gray-600 uppercase tracking-wide px-0 py-0 gap-0 [&>*]:border-r [&>*]:border-gray-200 [&>*]:px-3 [&>*]:py-2">
+              <div className="flex justify-center">
+                <input
+                  type="checkbox"
+                  aria-label="Select all tickets on this page"
+                  checked={
+                    tickets.length > 0 &&
+                    tickets.every((ticket) =>
+                      selectedTicketIds.includes(ticket._id)
+                    )
+                  }
+                  onChange={(event) =>
+                    handleSelectAllTickets(event.target.checked)
+                  }
+                  disabled={isBulkUpdating}
+                  className="h-4 w-4 cursor-pointer accent-blue-600 disabled:cursor-not-allowed"
+                />
+              </div>
               <div>S.No</div>
               <div>Ticket No</div>
               <div>User ID</div>
@@ -491,8 +603,20 @@ export default function ApprovalTicket() {
               tickets.map((ticket, index) => (
                 <div
                   key={ticket._id}
-                  className="grid grid-cols-2 md:grid-cols-11 items-center text-sm text-gray-700 border-b last:border-b-0 hover:bg-gray-50 px-4 md:px-6 py-4 gap-4 transition relative"
+                  className="grid grid-cols-2 md:grid-cols-12 items-center text-[12px] text-gray-700 border-b border-gray-200 last:border-b-0 hover:bg-gray-50 px-0 py-0 gap-0 transition relative [&>*]:border-r [&>*]:border-gray-200 [&>*]:px-3 [&>*]:py-1.5"
                 >
+                  <div className="flex justify-center">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ticket ${ticket.ticketNumber}`}
+                      checked={selectedTicketIds.includes(ticket._id)}
+                      onChange={(event) =>
+                        handleTicketSelection(ticket._id, event.target.checked)
+                      }
+                      disabled={isBulkUpdating}
+                      className="h-4 w-4 cursor-pointer accent-blue-600 disabled:cursor-not-allowed"
+                    />
+                  </div>
                   {/* S.No */}
                   <div className="font-medium">
                     {(page - 1) * limit + index + 1}

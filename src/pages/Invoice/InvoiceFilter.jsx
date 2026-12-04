@@ -347,7 +347,7 @@ export const InvoiceFilters = ({
         </div>
 
         {/* Server Type */}
-        <div>
+        {/* <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Server Type</label>
           <input
             type="text"
@@ -356,7 +356,7 @@ export const InvoiceFilters = ({
             onChange={(e) => setFilters(prev => ({ ...prev, servertype: e.target.value }))}
             placeholder="Server type"
           />
-        </div>
+        </div> */}
       </div>
 
       {/* Buttons */}

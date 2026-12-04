@@ -266,9 +266,24 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { toast } from "react-hot-toast";
 import PaymentFilter from "./PaymentFilter";
-import { getFilteredPayments } from "../../service/payment";
+import { deletePayment, getFilteredPayments } from "../../service/payment";
 import PaymentListSummary from "./PaymentListSummary";
 import * as XLSX from "xlsx";
+import { FaEllipsisV, FaEye, FaTrashAlt } from "react-icons/fa";
+
+const formatCurrency = (value) =>
+  value == null || value === ""
+    ? "—"
+    : `₹${Number(value).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+
+const formatDate = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-IN");
+};
 
 const getAddedBy = (item) => {
   const creator =
@@ -295,6 +310,9 @@ export default function CompletePaymentList() {
   const [total, setTotal] = useState(0);
   const [summary, setSummary] = useState({ count: 0, amount: 0 });
   const [searchParams, setSearchParams] = useState(new URLSearchParams());
+  const [openMenuId, setOpenMenuId] = useState(null);
+  const [viewingPayment, setViewingPayment] = useState(null);
+  const [deletingPaymentId, setDeletingPaymentId] = useState(null);
 
   const itemsPerPage = 20;
 
@@ -348,6 +366,26 @@ export default function CompletePaymentList() {
 
   const handlePrev = () => {
     if (currentPage > 1) setCurrentPage((p) => p - 1);
+  };
+
+  const handleDeletePayment = async (payment) => {
+    const receiptNumber =
+      payment.ReceiptNo || payment.invoiceNumber || payment.orderId || payment._id;
+    if (!window.confirm(`Delete received payment ${receiptNumber}? This cannot be undone.`)) {
+      return;
+    }
+
+    setDeletingPaymentId(payment._id);
+    setOpenMenuId(null);
+    try {
+      await deletePayment(payment._id, payment.recordType);
+      toast.success("Payment deleted successfully");
+      await fetchPayments(searchParams);
+    } catch (error) {
+      toast.error(error.message || "Failed to delete payment");
+    } finally {
+      setDeletingPaymentId(null);
+    }
   };
 
   // Excel Download - Only Completed
@@ -450,6 +488,7 @@ export default function CompletePaymentList() {
               <th className="px-3 py-2 border text-center">PAID DATE</th>
               <th className="px-3 py-2 border text-center">ORDER ID</th>
               <th className="px-3 py-2 border text-center">PAYMENT STATUS</th>
+              <th className="px-3 py-2 border text-center">ACTION</th>
               {/* <th className="px-3 py-2 border text-center">RECHARGE DATE</th> */}
             </tr>
           </thead>
@@ -518,12 +557,47 @@ export default function CompletePaymentList() {
                     <td className="border px-3 py-2 text-center text-green-700">
                       {item.paymentStatus || "Completed"}
                     </td>
+                    <td className="relative border px-3 py-2 text-center">
+                      <button
+                        type="button"
+                        aria-label={`Actions for ${item.ReceiptNo || item.invoiceNumber || item._id}`}
+                        onClick={() =>
+                          setOpenMenuId(openMenuId === item._id ? null : item._id)
+                        }
+                        className="rounded p-2 text-gray-700 hover:bg-gray-100"
+                      >
+                        <FaEllipsisV />
+                      </button>
+                      {openMenuId === item._id && (
+                        <div className="absolute right-2 top-10 z-20 w-40 rounded border bg-white py-1 text-left shadow-lg">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setViewingPayment(item);
+                              setOpenMenuId(null);
+                            }}
+                            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-blue-700 hover:bg-blue-50"
+                          >
+                            <FaEye /> Details
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingPaymentId === item._id}
+                            onClick={() => handleDeletePayment(item)}
+                            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+                          >
+                            <FaTrashAlt />
+                            {deletingPaymentId === item._id ? "Deleting..." : "Delete"}
+                          </button>
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 );
               })
             ) : (
               <tr>
-                <td colSpan="10" className="text-center py-8 text-gray-500">
+                <td colSpan="11" className="text-center py-8 text-gray-500">
                   No completed payments found.
                 </td>
               </tr>
@@ -564,6 +638,106 @@ export default function CompletePaymentList() {
           </button>
         </div>
       )}
+      {viewingPayment && (() => {
+        const user = viewingPayment.userId?.generalInformation || {};
+        const invoice = viewingPayment.invoiceId || {};
+        const packageDetails = viewingPayment.packageId || invoice.package || {};
+        const addedBy = getAddedBy(viewingPayment);
+        const packageName =
+          viewingPayment.packageName || packageDetails.name || invoice.packageName || "—";
+        const validity = packageDetails.validity;
+        const packageTypes = [
+          packageDetails.isOtt || invoice.packageType?.isOtt ? "OTT" : "",
+          packageDetails.isIptv || invoice.packageType?.isIptv ? "IPTV" : "",
+          invoice.packageType?.internet ? "Internet" : "",
+        ].filter(Boolean);
+        const paymentRows = [
+          ["Username / User ID", [user.username, user.UserId].filter(Boolean).join(" / ") || "—"],
+          ["Paid by", viewingPayment.payBy || (viewingPayment.recordType === "PlanPayment" ? "Customer" : addedBy.role || "—")],
+          ["Processed / Added by", addedBy.role ? `${addedBy.name} (${addedBy.role})` : addedBy.name],
+          ["Receipt number", viewingPayment.ReceiptNo || viewingPayment.invoiceNumber || invoice.invoiceNumber || "—"],
+          ["Package", packageName],
+          // ["Package type", packageTypes.join(", ") || packageDetails.typeOfPlan || "—"],
+          // ["Package validity", validity?.number ? `${validity.number} ${validity.unit || ""}`.trim() : "—"],
+          // ["Package price", formatCurrency(packageDetails.offerPrice ?? packageDetails.basePrice ?? invoice.amount)],
+          // ["Payment amount", formatCurrency(viewingPayment.amountToBePaid ?? viewingPayment.amount)],
+          // ["Invoice amount", formatCurrency(invoice.amount ?? viewingPayment.totalAmount)],
+          ["Amount paid", formatCurrency(invoice.paidAmount ?? viewingPayment.amountToBePaid ?? viewingPayment.amount)],
+          ["Payment mode", viewingPayment.PaymentMode || viewingPayment.paymentMethod || "—"],
+          ["Payment date", formatDate(viewingPayment.PaymentDate || viewingPayment.processedAt || viewingPayment.createdAt)],
+          ["Transaction / order ID", viewingPayment.transactionNo || viewingPayment.gatewayTrackingId || viewingPayment.orderId || "—"],
+          ["Payment status", viewingPayment.paymentStatus || viewingPayment.status || "Completed"],
+          // ["Invoice status", invoice.paymentStatus || "—"],
+        ];
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="received-payment-details-title"
+              className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl"
+            >
+              <div className="mb-5 flex items-start justify-between gap-4">
+                <div>
+                  <h3 id="received-payment-details-title" className="text-lg font-semibold text-gray-800">
+                    Payment Receipt Details
+                  </h3>
+                  <p className="mt-1 text-sm text-gray-600">
+                    {viewingPayment.ReceiptNo || viewingPayment.invoiceNumber || invoice.invoiceNumber || "Received payment"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close payment details"
+                  onClick={() => setViewingPayment(null)}
+                  className="rounded px-2 py-1 text-xl leading-none text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                {paymentRows.map(([label, value]) => (
+                  <div key={label} className="border-b border-gray-100 pb-2">
+                    <div className="text-xs font-medium uppercase text-gray-500">{label}</div>
+                    <div className="mt-1 break-words text-sm text-gray-800">{value}</div>
+                  </div>
+                ))}
+                {(viewingPayment.comment || invoice.comment) && (
+                  <div className="border-b border-gray-100 pb-2 sm:col-span-2">
+                    <div className="text-xs font-medium uppercase text-gray-500">Comment</div>
+                    <div className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800">
+                      {viewingPayment.comment || invoice.comment}
+                    </div>
+                  </div>
+                )}
+                {viewingPayment.paymentProof && (
+                  <div className="border-b border-gray-100 pb-2 sm:col-span-2">
+                    <div className="text-xs font-medium uppercase text-gray-500">Payment proof</div>
+                    <a
+                      href={viewingPayment.paymentProof}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 inline-block break-all text-sm text-blue-700 underline"
+                    >
+                      Open uploaded proof
+                    </a>
+                  </div>
+                )}
+              </div>
+              <div className="mt-6 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setViewingPayment(null)}
+                  className="rounded border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                >
+                  Close
+                </button>
+              </div>
+            </section>
+          </div>
+        );
+      })()}
     </div>
   );
 }

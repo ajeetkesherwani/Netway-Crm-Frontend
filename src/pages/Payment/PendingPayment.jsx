@@ -1,10 +1,10 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { toast } from "react-hot-toast";
 import PaymentFilter from "./PaymentFilter";
-import { getFilteredPayments, receivePayment, updatePendingPayment } from "../../service/payment";
+import { deletePayment, getFilteredPayments, receivePayment, updatePendingPayment } from "../../service/payment";
 import PaymentListSummary from "./PaymentListSummary";
 import * as XLSX from "xlsx";
-import { FaEllipsisV, FaEdit } from "react-icons/fa";
+import { FaEllipsisV, FaEdit, FaEye, FaTrashAlt } from "react-icons/fa";
 
 const getAddedBy = (item) => {
   const creator =
@@ -33,6 +33,8 @@ export default function PendingPaymentList() {
   const [searchParams, setSearchParams] = useState(new URLSearchParams());
   const [openMenuId, setOpenMenuId] = useState(null);
   const [acceptingPaymentId, setAcceptingPaymentId] = useState(null);
+  const [deletingPaymentId, setDeletingPaymentId] = useState(null);
+  const [viewingPayment, setViewingPayment] = useState(null);
 
   // ── Edit pending payment state ──
   const [editingPayment, setEditingPayment] = useState(null);
@@ -129,6 +131,28 @@ export default function PendingPaymentList() {
       toast.error(err.message || "Failed to accept payment");
     } finally {
       setAcceptingPaymentId(null);
+    }
+  };
+
+  const handleDeletePayment = async (payment) => {
+    if (
+      !window.confirm(
+        `Delete receipt ${payment.ReceiptNo || "for this payment"}? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    setDeletingPaymentId(payment._id);
+    setOpenMenuId(null);
+    try {
+      await deletePayment(payment._id);
+      toast.success("Payment deleted successfully");
+      await fetchPayments(searchParams);
+    } catch (err) {
+      toast.error(err.message || "Failed to delete payment");
+    } finally {
+      setDeletingPaymentId(null);
     }
   };
 
@@ -348,6 +372,16 @@ export default function PendingPaymentList() {
                         <div className="absolute right-2 top-10 z-20 w-36 rounded border bg-white py-1 text-left shadow-lg">
                           <button
                             type="button"
+                            onClick={() => {
+                              setViewingPayment(item);
+                              setOpenMenuId(null);
+                            }}
+                            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                          >
+                            <FaEye /> View Details
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => openEditDialog(item)}
                             className="flex w-full items-center gap-2 px-3 py-2 text-sm text-blue-700 hover:bg-blue-50"
                           >
@@ -363,7 +397,15 @@ export default function PendingPaymentList() {
                               ? "Accepting..."
                               : "Accept Payment"}
                           </button>
-                        
+                          <button
+                            type="button"
+                            disabled={deletingPaymentId === item._id}
+                            onClick={() => handleDeletePayment(item)}
+                            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+                          >
+                            <FaTrashAlt />
+                            {deletingPaymentId === item._id ? "Deleting..." : "Delete"}
+                          </button>
                         </div>
                       )}
                     </td>
@@ -537,6 +579,90 @@ export default function PendingPaymentList() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {viewingPayment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pending-payment-details-title"
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl"
+          >
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <h3 id="pending-payment-details-title" className="text-lg font-semibold text-gray-800">
+                  Receipt Details
+                </h3>
+                <p className="mt-1 text-sm text-gray-600">
+                  Receipt: {viewingPayment.ReceiptNo || "—"}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close receipt details"
+                onClick={() => setViewingPayment(null)}
+                className="rounded px-2 py-1 text-xl leading-none text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+              >
+                ×
+              </button>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[
+                ["Customer", viewingPayment.userId?.generalInformation?.name || "—"],
+                ["Username", viewingPayment.userId?.generalInformation?.username || "—"],
+                ["User ID", viewingPayment.userId?.generalInformation?.UserId || "—"],
+                ["Receipt Number", viewingPayment.ReceiptNo || "—"],
+                ["Amount", `₹${Number(viewingPayment.amountToBePaid || 0).toLocaleString("en-IN")}`],
+                ["Total Amount", `₹${Number(viewingPayment.totalAmount || 0).toLocaleString("en-IN")}`],
+                ["Wallet Balance", `₹${Number(viewingPayment.dueAmount || 0).toLocaleString("en-IN")}`],
+                ["Payment Mode", viewingPayment.PaymentMode || "—"],
+                ["Payment Date", (() => {
+                  const date = new Date(viewingPayment.PaymentDate || viewingPayment.createdAt);
+                  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-IN");
+                })()],
+                ["Transaction Number", viewingPayment.transactionNo || "—"],
+                ["Status", viewingPayment.paymentStatus || "Pending"],
+                ["Added By", (() => {
+                  const addedBy = getAddedBy(viewingPayment);
+                  return addedBy.role ? `${addedBy.name} (${addedBy.role})` : addedBy.name;
+                })()],
+              ].map(([label, value]) => (
+                <div key={label} className="border-b border-gray-100 pb-2">
+                  <div className="text-xs font-medium uppercase text-gray-500">{label}</div>
+                  <div className="mt-1 break-words text-sm text-gray-800">{value}</div>
+                </div>
+              ))}
+              <div className="border-b border-gray-100 pb-2 sm:col-span-2">
+                <div className="text-xs font-medium uppercase text-gray-500">Comment</div>
+                <div className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800">
+                  {viewingPayment.comment || "—"}
+                </div>
+              </div>
+              {viewingPayment.paymentProof && (
+                <div className="border-b border-gray-100 pb-2 sm:col-span-2">
+                  <div className="text-xs font-medium uppercase text-gray-500">Payment Proof</div>
+                  <a
+                    href={viewingPayment.paymentProof}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 inline-block break-all text-sm text-blue-700 underline"
+                  >
+                    Open uploaded proof
+                  </a>
+                </div>
+              )}
+            </div>
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setViewingPayment(null)}
+                className="rounded border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                Close
+              </button>
+            </div>
+          </section>
         </div>
       )}
     </div>

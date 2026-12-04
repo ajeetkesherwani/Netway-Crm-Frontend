@@ -155,7 +155,9 @@ const UserRechargePackage = () => {
     setSearchTerm("");
 
     const today = new Date();
-    const hasActivePlan = currentPlan && new Date(currentPlan.expiryDate) >= today;
+    const hasActivePlan =
+      currentPlan?.status === "active" &&
+      new Date(currentPlan.expiryDate) >= today;
 
     setIsAdvanceRenewal(hasActivePlan);
 
@@ -230,7 +232,11 @@ const UserRechargePackage = () => {
 
     const isAlreadyActive = plans.some(plan => {
       const planPkgId = plan.packageId?._id?.toString() || plan.packageId?.toString();
-      return planPkgId === pkg.packageIdStr && new Date(plan.expiryDate) >= new Date();
+      return (
+        plan.status === "active" &&
+        planPkgId === pkg.packageIdStr &&
+        new Date(plan.expiryDate) >= new Date()
+      );
     });
 
     if (isAlreadyActive && !isRenew && !isAdvanceRenewal) {

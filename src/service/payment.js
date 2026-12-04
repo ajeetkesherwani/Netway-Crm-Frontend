@@ -130,6 +130,22 @@ export const getUnconfirmedGatewayPayments = async (queryString = "") => {
   };
 };
 
+export const updateFailedGatewayPayment = async (paymentId, action, recordType) => {
+  const res = await fetch(`${BASE_URL}/payment/${paymentId}/failed-action`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: JSON.stringify({ action, recordType }),
+  });
+  const data = await res.json();
+  if (!res.ok || data.status === false) {
+    throw new Error(data.message || "Failed to update failed payment");
+  }
+  return data;
+};
+
 export const receivePayment = async (paymentId, payload) => {
   const res = await fetch(`${BASE_URL}/payment/${paymentId}/receive`, {
     method: "POST",
@@ -160,6 +176,23 @@ export const updatePendingPayment = async (paymentId, payload) => {
   const data = await res.json();
   if (!res.ok || data.status === false) {
     throw new Error(data.message || "Failed to update pending payment");
+  }
+  return data;
+};
+
+export const deletePayment = async (paymentId, recordType = "Payment") => {
+  const source = recordType === "PlanPayment" ? "?source=PlanPayment" : "";
+  const res = await fetch(`${BASE_URL}/payment/${paymentId}${source}`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
+  });
+
+  const data = await res.json();
+  if (!res.ok || data.status === false) {
+    throw new Error(data.message || data.error || "Failed to delete payment");
   }
   return data;
 };

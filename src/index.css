@@ -5,6 +5,16 @@ layer(base);
 
 @custom-variant dark (&:is(.dark *));
 
+@layer components {
+  table {
+    border-collapse: collapse;
+  }
+
+  table :is(th, td) {
+    border: 1px solid var(--color-gray-200);
+  }
+}
+
 @theme {
   --font-*: initial;
   --font-outfit: Outfit, sans-serif;

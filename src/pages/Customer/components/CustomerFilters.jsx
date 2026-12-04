@@ -241,7 +241,7 @@ export default function CustomerFilters({ filters, setSearchParams }) {
         /> */}
 
              {/* Server Type */}
-        <select
+        {/* <select
           value={serverTypeDisplay}
           onChange={(e) => {
             setServerTypeDisplay(e.target.value);
@@ -252,7 +252,7 @@ export default function CustomerFilters({ filters, setSearchParams }) {
           <option value="">Server Type</option>
           <option value="ipacct">ipacct</option>
           <option value="H8">H8</option>
-        </select>
+        </select> */}
 
         {/* Installation By */}
         <div className="relative" ref={staffRef}>
