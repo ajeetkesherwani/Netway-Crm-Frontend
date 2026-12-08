@@ -638,6 +638,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { getPackageDetails, updatePackage, getIptvPackageListFromThirdParty, getOttPackageListFromThirdParty } from "../../service/package";
 import { toast } from "react-toastify";
 import Select from "react-select";
+import { getBillingTypes } from "../../service/billingType";
 
 export default function PackageUpdate() {
   const { id } = useParams();
@@ -649,14 +650,9 @@ export default function PackageUpdate() {
   const [formData, setFormData] = useState({
     name: "",
     description: "",
-    typeOfPlan: "Renew",
-    categoryOfPlan: "Unlimited",
-    validityNumber: "",
-    validityUnit: "Day",
+    billingTypeId: "",
     status: "active",
     sacCode: "",
-    fromDate: "",
-    toDate: "",
     basePrice: "",
     offerPrice: "",
     billType: "Monthly",
@@ -676,6 +672,19 @@ export default function PackageUpdate() {
 
   const [iptvPackages, setIptvPackages] = useState([]);
   const [ottPackages, setOttPackages] = useState([]);
+  const [billingTypes, setBillingTypes] = useState([]);
+
+  useEffect(() => {
+    const fetchBillingTypes = async () => {
+      try {
+        const response = await getBillingTypes();
+        setBillingTypes(Array.isArray(response?.data) ? response.data : []);
+      } catch (error) {
+        toast.error(error.message || "Failed to load billing types");
+      }
+    };
+    fetchBillingTypes();
+  }, []);
 
   // Load package data
   useEffect(() => {
@@ -687,16 +696,11 @@ export default function PackageUpdate() {
         setFormData({
           name: pkg.name || "",
           description: pkg.description || "",
-          typeOfPlan: pkg.typeOfPlan || "Renew",
-          categoryOfPlan: pkg.categoryOfPlan || "Unlimited",
-          validityNumber: pkg.validity?.number ? String(pkg.validity.number) : "",
-          validityUnit: pkg.validity?.unit || "Day",
+          billingTypeId: pkg.billingTypeId?._id || pkg.billingTypeId || "",
           status: pkg.status || "active",
           sacCode: pkg.sacCode || "",
           servertype: pkg.servertype || "",
           packageID: pkg.packageID || "",
-          fromDate: pkg.fromDate ? new Date(pkg.fromDate).toISOString().slice(0, 16) : "",
-          toDate: pkg.toDate ? new Date(pkg.toDate).toISOString().slice(0, 16) : "",
           basePrice: pkg.basePrice != null ? String(pkg.basePrice) : "",
           offerPrice: pkg.offerPrice != null ? String(pkg.offerPrice) : "",
           billType: pkg.billType || "Monthly",
@@ -763,14 +767,9 @@ export default function PackageUpdate() {
     setFormData({
       name: "",
       description: "",
-      typeOfPlan: "Renew",
-      categoryOfPlan: "Unlimited",
-      validityNumber: "",
-      validityUnit: "Day",
+      billingTypeId: "",
       status: "active",
       sacCode: "",
-      fromDate: "",
-      toDate: "",
       basePrice: "",
       offerPrice: "",
       billType: "Monthly",
@@ -790,8 +789,8 @@ export default function PackageUpdate() {
     setSaving(true);
 
     // Validation
-    if (!formData.name.trim() || !formData.validityNumber || !formData.categoryOfPlan.trim()) {
-      toast.error("Please fill all required fields: Name, Validity Number, and Category!");
+    if (!formData.name.trim() || !formData.billingTypeId) {
+      toast.error("Please fill all required fields: Name and Validity!");
       setSaving(false);
       return;
     }
@@ -826,15 +825,9 @@ export default function PackageUpdate() {
       const payload = {
         name: formData.name.trim(),
         description: formData.description?.trim() || undefined,
-        typeOfPlan: formData.typeOfPlan,
-        categoryOfPlan: formData.categoryOfPlan,
-        validity: formData.validityNumber
-          ? { number: Number(formData.validityNumber), unit: formData.validityUnit }
-          : undefined,
+        billingTypeId: formData.billingTypeId,
         status: formData.status,
         sacCode: formData.sacCode?.trim() || undefined,
-        fromDate: formData.fromDate || undefined,
-        toDate: formData.toDate || undefined,
         basePrice: formData.basePrice ? Number(formData.basePrice) : undefined,
         offerPrice: formData.offerPrice ? Number(formData.offerPrice) : undefined,
         billType: formData.billType,
@@ -911,60 +904,26 @@ export default function PackageUpdate() {
           />
         </div>
 
-        {/* Type of Plan */}
+        {/* Validity (billing type) */}
         <div>
-          <label className="block font-medium text-gray-700 mb-1">Type of Plan</label>
+          <label htmlFor="billingTypeId" className="block font-medium text-gray-700 mb-1">
+            Validity *
+          </label>
           <select
-            name="typeOfPlan"
-            value={formData.typeOfPlan}
+            id="billingTypeId"
+            name="billingTypeId"
+            value={formData.billingTypeId}
             onChange={handleChange}
+            required
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
           >
-            <option value="New">New</option>
-            <option value="Renew">Renew</option>
-            <option value="Speed Booster Plan">Speed Booster Plan</option>
+            <option value="">Select Billing Type</option>
+            {billingTypes.map((billingType) => (
+              <option key={billingType._id} value={billingType._id}>
+                {billingType.name}
+              </option>
+            ))}
           </select>
-        </div>
-
-        {/* Category of Plan */}
-        <div>
-          <label className="block font-medium text-gray-700 mb-1">Category of Plan</label>
-          <select
-            name="categoryOfPlan"
-            value={formData.categoryOfPlan}
-            onChange={handleChange}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="Unlimited">Unlimited</option>
-            <option value="Limited">Limited</option>
-            <option value="Fup">FUP</option>
-          </select>
-        </div>
-
-        {/* Validity */}
-        <div>
-          <label className="block font-medium text-gray-700 mb-1">Validity</label>
-          <div className="flex gap-3">
-            <input
-              type="number"
-              name="validityNumber"
-              value={formData.validityNumber}
-              onChange={handleChange}
-              placeholder="28"
-              min="1"
-              className="w-32 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
-            <select
-              name="validityUnit"
-              value={formData.validityUnit}
-              onChange={handleChange}
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="Day">Day(s)</option>
-              <option value="Month">Month(s)</option>
-              <option value="Year">Year(s)</option>
-            </select>
-          </div>
         </div>
 
         {/* Status */}
@@ -994,30 +953,6 @@ export default function PackageUpdate() {
           />
         </div> */}
 
-        {/* From Date */}
-        <div>
-          <label className="block font-medium text-gray-700 mb-1">From Date</label>
-          <input
-            type="date"
-            name="fromDate"
-            value={formData.fromDate}
-            onChange={handleChange}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-
-        {/* To Date */}
-        <div>
-          <label className="block font-medium text-gray-700 mb-1">To Date</label>
-          <input
-            type="date"
-            name="toDate"
-            value={formData.toDate}
-            onChange={handleChange}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-
           {/* Server Type */}
           {/* <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -1036,7 +971,7 @@ export default function PackageUpdate() {
           </div> */}
 
           {/* Package ID */}
-          <div>
+          {/* <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Package ID
             </label>
@@ -1048,7 +983,7 @@ export default function PackageUpdate() {
               className="w-full border p-2 rounded-md focus:ring-blue-500 focus:border-blue-500"
               placeholder="Enter Package ID"
             />
-          </div>
+          </div> */}
 
         {/* Base Price */}
         <div>
@@ -1079,7 +1014,7 @@ export default function PackageUpdate() {
         </div> */}
 
         {/* Bill Type */}
-        <div>
+        {/* <div>
           <label className="block font-medium text-gray-700 mb-1">Bill Type</label>
           <select
             name="billType"
@@ -1091,7 +1026,7 @@ export default function PackageUpdate() {
             <option value="One Time">One Time</option>
             <option value="Yearly">Yearly</option>
           </select>
-        </div>
+        </div> */}
 
         {/* Package Available */}
         <div>

@@ -18,6 +18,10 @@ import { toast } from "react-toastify";
 import * as XLSX from "xlsx";
 import Select from "react-select";
 
+const formatPackageValidity = (pkg) =>
+  pkg.billingTypeId?.name ||
+  (pkg.validity?.number ? `${pkg.validity.number} ${pkg.validity.unit || ""}`.trim() : "—");
+
 export default function PackageList() {
   const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -217,7 +221,7 @@ export default function PackageList() {
     const exportData = packages.map((pkg, index) => ({
       "S.No": index + 1,
       "Package Name": pkg.name || "",
-      Validity: `${pkg.validity?.number || ""} ${pkg.validity?.unit || ""}`,
+      Validity: formatPackageValidity(pkg),
       Category: pkg.categoryOfPlan || "—",
       Status: pkg.status.charAt(0).toUpperCase() + pkg.status.slice(1),
     }));
@@ -394,7 +398,7 @@ export default function PackageList() {
         <>
           {/* Desktop Table View - Compact Old Style */}
           <div className="hidden md:block overflow-x-auto text-[12px]">
-            <table className="min-w-[800px] w-full border border-gray-200 divide-y divide-gray-200">
+            <table className="min-w-[900px] w-full border border-gray-200 divide-y divide-gray-200">
               <thead className="bg-gray-100">
                 <tr>
                   <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">S.No</th>
@@ -404,7 +408,7 @@ export default function PackageList() {
                   <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">Base Price</th>
                   <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">No. of User</th>
                   <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">Validity</th>
-                  <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">Category</th>
+                  {/* <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">Category</th> */}
                   <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">Status</th>
                   <th className="px-3 py-2 text-left text-[12px] font-semibold text-gray-600 uppercase tracking-wide">Action</th>
                 </tr>
@@ -434,9 +438,9 @@ export default function PackageList() {
                       {pkg.totalUser || "—"}
                     </td>
                     <td className="px-3 py-1.5">
-                      {pkg.validity?.number} {pkg.validity?.unit}
+                      {formatPackageValidity(pkg)}
                     </td>
-                    <td className="px-3 py-1.5">{pkg.categoryOfPlan || "—"}</td>
+                    {/* <td className="px-3 py-1.5">{pkg.categoryOfPlan || "—"}</td> */}
                     <td className="px-3 py-1.5">
                       <span
                         className={`px-2 py-0.5 rounded text-xs ${pkg.status === "active"
@@ -521,7 +525,7 @@ export default function PackageList() {
                 <p className="text-sm text-gray-500">#{indexOfFirstItem + index + 1}</p>
                 <h3 className="text-lg font-medium text-blue-600">{pkg.name}</h3>
                 <p className="text-sm">
-                  Validity: {pkg.validity?.number} {pkg.validity?.unit}
+                  Validity: {formatPackageValidity(pkg)}
                 </p>
                 <p className="text-sm">Category: {pkg.categoryOfPlan || "—"}</p>
                 <p className="text-sm">

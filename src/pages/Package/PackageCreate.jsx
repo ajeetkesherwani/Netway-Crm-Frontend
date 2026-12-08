@@ -3,24 +3,18 @@ import { createPackage, getIptvPackageListFromThirdParty, getOttPackageListFromT
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import Select from "react-select";
+import { getBillingTypes } from "../../service/billingType";
 
 export default function PackageCreate() {
   const navigate = useNavigate();
 
-  const today = new Date().toISOString().slice(0, 16);
-
   const [formData, setFormData] = useState({
     name: "",
-    validityNumber: "",
-    validityUnit: "Month",
+    billingTypeId: "",
     sacCode: "",
     servertype: "",
     packageID: "",
-    fromDate: today,
-    toDate: "",
     status: "active",
-    typeOfPlan: "Renew",
-    categoryOfPlan: "Unlimited",
     description: "",
     basePrice: "",
     offerPrice: "",
@@ -36,6 +30,19 @@ export default function PackageCreate() {
 
   const [iptvPackages, setIptvPackages] = useState([]);
   const [ottPackages, setOttPackages] = useState([]);
+  const [billingTypes, setBillingTypes] = useState([]);
+
+  useEffect(() => {
+    const fetchBillingTypes = async () => {
+      try {
+        const response = await getBillingTypes();
+        setBillingTypes(Array.isArray(response?.data) ? response.data : []);
+      } catch (error) {
+        toast.error(error.message || "Failed to load billing types");
+      }
+    };
+    fetchBillingTypes();
+  }, []);
 
   // Fetch IPTV packages
   useEffect(() => {
@@ -86,8 +93,8 @@ export default function PackageCreate() {
     e.preventDefault();
 
     // Basic fields
-    if (!formData.name || !formData.validityNumber || !formData.categoryOfPlan) {
-      toast.error("Please fill all required fields: Name, Validity Number, and Category!");
+    if (!formData.name || !formData.billingTypeId) {
+      toast.error("Please fill all required fields: Name and Validity!");
       return;
     }
 
@@ -118,16 +125,9 @@ export default function PackageCreate() {
     try {
       const payload = {
         name: formData.name.trim(),
-        validity: {
-          number: Number(formData.validityNumber),
-          unit: formData.validityUnit,
-        },
+        billingTypeId: formData.billingTypeId,
         sacCode: formData.sacCode || undefined,
-        fromDate: formData.fromDate || undefined,
-        toDate: formData.toDate || undefined,
         status: formData.status,
-        typeOfPlan: formData.typeOfPlan,
-        categoryOfPlan: formData.categoryOfPlan,
         description: formData.description || undefined,
         basePrice: formData.basePrice ? Number(formData.basePrice) : undefined,
         offerPrice: formData.offerPrice ? Number(formData.offerPrice) : undefined,
@@ -164,14 +164,9 @@ export default function PackageCreate() {
   const resetForm = () => {
     setFormData({
       name: "",
-      validityNumber: "",
-      validityUnit: "Month",
+      billingTypeId: "",
       sacCode: "",
-      fromDate: today,
-      toDate: "",
       status: "active",
-      typeOfPlan: "Renew",
-      categoryOfPlan: "Unlimited",
       description: "",
       basePrice: "",
       offerPrice: "",
@@ -224,49 +219,27 @@ export default function PackageCreate() {
           </select>
         </div>
         <div>
-          <label className="block font-medium mb-1">Validity *</label>
-          <div className="flex gap-2">
-            <input type="number" name="validityNumber" value={formData.validityNumber} onChange={handleChange} required className="border p-2 w-full rounded" placeholder="e.g. 30" />
-            <select name="validityUnit" value={formData.validityUnit} onChange={handleChange} className="border p-2 rounded w-32">
-              <option value="Day">Day</option>
-              <option value="Week">Week</option>
-              <option value="Month">Month</option>
-              <option value="Year">Year</option>
-            </select>
-          </div>
-        </div>
-        <div>
-          <label className="block font-medium mb-1">Type of Plan</label>
-          <select name="typeOfPlan" value={formData.typeOfPlan} onChange={handleChange} className="border p-2 w-full rounded">
-            <option value="Renew">Renew</option>
-            <option value="Speed Booster Plan">Speed Booster Plan</option>
-            <option value="Valume Booster">Volume Booster</option>
-          </select>
-        </div>
-        <div>
-          <label className="block font-medium mb-1">Category of Plans *</label>
-          <select name="categoryOfPlan" value={formData.categoryOfPlan} onChange={handleChange} required className="border p-2 w-full rounded">
-            <option value="">Select Category</option>
-            <option value="Unlimited">Unlimited</option>
-            <option value="Limited">Limited</option>
-            <option value="Fup">FUP</option>
-            <option value="DayNight">Day/Night</option>
+          <label htmlFor="billingTypeId" className="block font-medium mb-1">Validity *</label>
+          <select
+            id="billingTypeId"
+            name="billingTypeId"
+            value={formData.billingTypeId}
+            onChange={handleChange}
+            required
+            className="border p-2 w-full rounded"
+          >
+            <option value="">Select Billing Type</option>
+            {billingTypes.map((billingType) => (
+              <option key={billingType._id} value={billingType._id}>
+                {billingType.name}
+              </option>
+            ))}
           </select>
         </div>
         {/* <div>
           <label className="block font-medium mb-1">SAC Code</label>
           <input type="text" name="sacCode" value={formData.sacCode} onChange={handleChange} className="border p-2 w-full rounded" />
         </div> */}
-        <div>
-          <label className="block font-medium mb-1">From Date</label>
-          <input type="datetime-local" name="fromDate" value={formData.fromDate} onChange={handleChange} className="border p-2 w-full rounded" />
-        </div>
-        <div>
-          <label className="block font-medium mb-1">To Date</label>
-          <input type="datetime-local" name="toDate" value={formData.toDate} onChange={handleChange} className="border p-2 w-full rounded" />
-        </div>
-
-       
          {/* <div>
           <label className="block font-medium mb-1">Server Type</label>
           <select name="servertype" value={formData.servertype} onChange={handleChange} className="border p-2 w-full rounded">
@@ -275,10 +248,10 @@ export default function PackageCreate() {
             <option value="H8">H8</option>
           </select>
         </div> */}
-        <div>
+        {/* <div>
           <label className="block font-medium mb-1">Package ID</label>
           <input type="text" name="packageID" value={formData.packageID} onChange={handleChange} className="border p-2 w-full rounded" />
-        </div>
+        </div> */}
     
 
         <div>
