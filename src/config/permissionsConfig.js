@@ -76,6 +76,10 @@ export const permissionsConfig = [
             "Assign",
             "OttListing",
             "IptvListing",
+            "BillingTypeList",
+            "BillingTypeCreate",
+            "BillingTypeEdit",
+            "BillingTypeDelete",
         ],
     },
     {

@@ -172,6 +172,13 @@ const AppSidebar: React.FC = () => {
       });
     }
 
+    if (permissions.package?.BillingTypeList) {
+      packageSubItems.push({
+        name: "Billing Type",
+        path: "/package/billing-type/list"
+      });
+    }
+
     // Push to menu only if items exist
     if (packageSubItems.length > 0) {
       generatedNavItems.push({

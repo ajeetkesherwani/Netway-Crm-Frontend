@@ -30,6 +30,7 @@ import RetailerCreate from "./pages/Retailer/RetailerCreate";
 import LcoList from "./pages/LcoPage/LcoList";
 import LcoDetails from "./pages/LcoPage/LcoDetails";
 import PackageList from "./pages/Package/PackageList";
+import BillingTypeList from "./pages/Package/BillingTypeList";
 import CreateLco from "./pages/LcoPage/LcoCreate";
 import PackageDetails from "./pages/Package/PackageDetails";
 import PackageCreate from "./pages/Package/PackageCreate";
@@ -378,6 +379,7 @@ export default function App() {
             />
             {/* package Routes */}
             <Route path="package/list" element={<PackageList />} />
+            <Route path="package/billing-type/list" element={<BillingTypeList />} />
             <Route path="package/list/:id" element={<PackageDetails />} />
             <Route path="package/create" element={<PackageCreate />} />
             <Route path="package/update/:id" element={<PackageUpdate />} />
