@@ -392,6 +392,20 @@ import SelectorWithSearchAndPagination from "../../components/SelectorWithSearch
 import { toast } from "react-toastify";
 import { getUserFullDetails } from "../../service/user";
 
+const addMonthsToDate = (date, months) => {
+  const result = new Date(date);
+  const day = result.getDate();
+  result.setDate(1);
+  result.setMonth(result.getMonth() + months);
+  const lastDayOfMonth = new Date(
+    result.getFullYear(),
+    result.getMonth() + 1,
+    0
+  ).getDate();
+  result.setDate(Math.min(day, lastDayOfMonth));
+  return result;
+};
+
 const UserPackageDetails = ({ ipactId: ipactIdProp = undefined }) => {
   const { id: userId } = useParams();
   const [resolvedIpacctId, setResolvedIpacctId] = useState(
@@ -540,6 +554,14 @@ const UserPackageDetails = ({ ipactId: ipactIdProp = undefined }) => {
       return;
     }
 
+    const startDate = new Date();
+    const duration = Number(pkg.duration);
+    const endDate = Number.isInteger(duration) && duration > 0
+      ? addMonthsToDate(startDate, duration)
+      : pkg.toDate
+        ? new Date(pkg.toDate)
+        : "";
+
     setNewPackage({
       ...newPackage,
       packageId: pkg._id,
@@ -549,8 +571,12 @@ const UserPackageDetails = ({ ipactId: ipactIdProp = undefined }) => {
       billType: pkg.billType,
       basePrice: pkg.basePrice,
       customPrice: pkg.basePrice,
-      startDate: pkg.fromDate ? new Date(pkg.fromDate).toISOString() : "",
-      endDate: pkg.toDate ? new Date(pkg.toDate).toISOString() : "",
+      startDate: Number.isInteger(duration) && duration > 0
+        ? startDate
+        : pkg.fromDate
+          ? new Date(pkg.fromDate).toISOString()
+          : "",
+      endDate,
       hasOtt: pkg.isOtt || false,
       hasIptv: pkg.isIptv || false,
     });

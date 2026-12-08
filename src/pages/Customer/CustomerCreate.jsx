@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { createUser, getAllZoneList, getLcoByRetailer, getPackagesByRole, getPoolIps } from "../../service/user";
 import { getRoles } from "../../service/role";
@@ -56,7 +56,9 @@ export default function CreateUser() {
   const [installerSearch, setInstallerSearch] = useState("");
   const [isDefaultInstaller, setIsDefaultInstaller] = useState(false);
   const [packageSearch, setPackageSearch] = useState("");
+  const [packageSearchTerm, setPackageSearchTerm] = useState("");
   const [showPackageDropdown, setShowPackageDropdown] = useState(false);
+  const packageDropdownRef = useRef(null);
 
   const connectionTypes = ["ILL", "FTTH", "RF", "OTHER"];
   const filteredStaff = staff.filter((s) => {
@@ -360,9 +362,7 @@ export default function CreateUser() {
     try {
       if (type === "self" || type === "admin") {
         const res = await getAllPackageList();
-        let fetchedPkgs = res.data || [];
-        fetchedPkgs = fetchedPkgs.filter(pkg => pkg.servertype === "Ipacct");
-        setRoleSpecificPackages(fetchedPkgs);
+        setRoleSpecificPackages(res.data || []);
       } else {
         // Format the role exactly as the backend might expect it (Title Case)
         const formattedRole = type.charAt(0).toUpperCase() + type.slice(1);
@@ -405,6 +405,9 @@ export default function CreateUser() {
     // 3️⃣ Clear packages & price
     setRoleSpecificPackages([]);
     setCustomPackagePrice("");
+    setPackageSearch("");
+    setPackageSearchTerm("");
+    setShowPackageDropdown(false);
 
     // 4️⃣ Update formData safely
     setFormData((prev) => ({
@@ -473,6 +476,7 @@ export default function CreateUser() {
     }));
     setShowPackageDropdown(false);
     setPackageSearch("");
+    setPackageSearchTerm("");
   };
 
   const handleUpdatePackagePrice = (packageId, newPrice) => {
@@ -540,11 +544,6 @@ export default function CreateUser() {
     // 5. Password
     if (!formData.customer.password?.trim()) {
       errors["customer.password"] = "Password is required";
-    }
-
-    // 6. Date of Birth
-    if (!formData.additional.dob?.trim()) {
-      errors["additional.dob"] = "Date of Birth is required";
     }
 
     // 7. Connection Type
@@ -742,15 +741,31 @@ export default function CreateUser() {
 
   // ================== FILTERED PACKAGES (SEARCH) ==================
   const filteredPackages = roleSpecificPackages.filter((pkg) =>
-    pkg?.name?.toLowerCase().includes(packageSearch.toLowerCase())
+    pkg?.name?.toLowerCase().includes(packageSearchTerm.toLowerCase())
   );
 
   useEffect(() => {
     setPackageSearch("");
+    setPackageSearchTerm("");
+    setShowPackageDropdown(false);
   }, [
     formData.customer.createdFor.type,
     formData.customer.createdFor.id,
   ]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        packageDropdownRef.current &&
+        !packageDropdownRef.current.contains(event.target)
+      ) {
+        setShowPackageDropdown(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   // ================== UI (UNCHANGED) ==================
   return (
@@ -887,7 +902,7 @@ export default function CreateUser() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium">Email (optional)</label>
+              <label className="block text-sm font-medium">Email</label>
               <input
                 type="email"
                 value={formData.customer.email}
@@ -954,7 +969,7 @@ export default function CreateUser() {
             {/* dob */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Date of Birth <span className="text-red-500">*</span>
+                Date of Birth
               </label>
               <div className="relative">
                 <DatePicker
@@ -984,10 +999,6 @@ export default function CreateUser() {
                   // Ensures calendar opens on icon click
                   showPopperArrow={false}
                 />
-                {formErrors["additional.dob"] && (
-                  <p className="text-red-500 text-sm mt-1">{formErrors["additional.dob"]}</p>
-                )}
-
                 {/* Calendar Icon Inside Input - Clickable */}
                 <div className="absolute inset-y-0 right-0 flex items-center pr-3">
                   <button
@@ -1885,40 +1896,69 @@ export default function CreateUser() {
 
               <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
                 {/* Select Package Dropdown */}
-                <div className="flex-1">
-                  <select
-                    value={packageSearch}
-                    onChange={(e) => {
-                      const selectedId = e.target.value;
-                      setPackageSearch(selectedId);
-                      const found = roleSpecificPackages.find((p) => p._id === selectedId);
-                      if (found) {
-                        setCustomPackagePrice(String(found.price || found.basePrice || 0));
-                      } else {
-                        setCustomPackagePrice("");
-                      }
+                <div className="relative flex-1" ref={packageDropdownRef}>
+                  <input
+                    type="text"
+                    value={packageSearchTerm}
+                    onChange={(event) => {
+                      setPackageSearchTerm(event.target.value);
+                      setPackageSearch("");
+                      setCustomPackagePrice("");
+                      setShowPackageDropdown(true);
                     }}
+                    onFocus={() => setShowPackageDropdown(true)}
                     disabled={packageLoading}
-                    className="w-full p-2.5 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm font-medium text-gray-800"
-                  >
-                    <option value="">
-                      {packageLoading
-                        ? "-- Loading packages... --"
-                        : roleSpecificPackages.length === 0
-                          ? "-- No packages available --"
-                          : "-- Select a Package to Add --"}
-                    </option>
-                    {roleSpecificPackages.map((pkg) => {
-                      const isAdded = (formData.customer.packages || []).some(
-                        (p) => p.packageId === pkg._id
-                      );
-                      return (
-                        <option key={pkg._id} value={pkg._id} disabled={isAdded}>
-                          {pkg.name} — ₹{pkg.price || pkg.basePrice || 0} {isAdded ? "(Already Added)" : ""}
-                        </option>
-                      );
-                    })}
-                  </select>
+                    placeholder={
+                      packageLoading
+                        ? "Loading packages..."
+                        : "Search or select a package"
+                    }
+                    className="w-full p-2.5 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm font-medium text-gray-800 disabled:bg-gray-100"
+                    aria-label="Search packages"
+                    aria-expanded={showPackageDropdown}
+                    aria-autocomplete="list"
+                  />
+                  {showPackageDropdown && !packageLoading && (
+                    <div className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                      {filteredPackages.length === 0 ? (
+                        <div className="px-3 py-2 text-sm text-gray-500">
+                          {roleSpecificPackages.length === 0
+                            ? "No packages available"
+                            : "No matching packages"}
+                        </div>
+                      ) : (
+                        filteredPackages.map((pkg) => {
+                          const isAdded = (formData.customer.packages || []).some(
+                            (selectedPackage) =>
+                              selectedPackage.packageId === pkg._id
+                          );
+
+                          return (
+                            <button
+                              key={pkg._id}
+                              type="button"
+                              disabled={isAdded}
+                              onClick={() => {
+                                setPackageSearch(pkg._id);
+                                setPackageSearchTerm(pkg.name || "");
+                                setCustomPackagePrice(
+                                  String(pkg.price || pkg.basePrice || 0)
+                                );
+                                setShowPackageDropdown(false);
+                              }}
+                              className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-blue-50 disabled:cursor-not-allowed disabled:text-gray-400"
+                            >
+                              <span>{pkg.name}</span>
+                              <span className="ml-3 whitespace-nowrap text-gray-500">
+                                ₹{pkg.price || pkg.basePrice || 0}
+                                {isAdded ? " (Already Added)" : ""}
+                              </span>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Price input before adding */}

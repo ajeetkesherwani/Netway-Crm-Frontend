@@ -90,7 +90,7 @@ export default function UserProfiles() {
   return (
     <>
       <PageMeta
-        title="My Profile"
+        title={window.location.host}
         description="View and update your account profile."
       />
       <PageBreadcrumb pageTitle="Profile" />

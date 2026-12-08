@@ -802,12 +802,6 @@ export default function CustomerUpdate() {
     //   return;
     // }
 
-    // 6. Date of Birth
-    if (!formData.additional.dob?.trim()) {
-      toast.error("Date of Birth is required");
-      return;
-    }
-
     // 7. Connection Type
     if (!formData.customer.connectionType?.trim()) {
       toast.error("Connection Type is required");
@@ -2195,7 +2189,7 @@ export default function CustomerUpdate() {
           <div className="p-6 grid md:grid-cols-3 gap-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Date of Birth <span className="text-red-500">*</span>
+                Date of Birth
               </label>
 
               <div className="relative">

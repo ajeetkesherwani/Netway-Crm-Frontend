@@ -128,6 +128,53 @@ const UserRechargePackage = () => {
 
   const formatDate = (date) => new Date(date).toLocaleDateString("en-GB");
 
+  const getPackageValidity = (pkg) => {
+    const duration = Number(pkg?.packageId?.duration || pkg?.duration);
+    if (Number.isInteger(duration) && duration > 0) {
+      return { number: duration, unit: "month" };
+    }
+
+    const validity =
+      pkg?.validity?.number && pkg?.validity?.unit
+        ? pkg.validity
+        : pkg?.packageId?.validity;
+    return {
+      number: Number(validity?.number) || 1,
+      unit: String(validity?.unit || "month").toLowerCase(),
+    };
+  };
+
+  const addValidityToDate = (date, validity) => {
+    const expiry = new Date(date);
+    const number = validity.number;
+
+    if (validity.unit === "day" || validity.unit === "days") {
+      expiry.setDate(expiry.getDate() + number);
+    } else if (validity.unit === "week" || validity.unit === "weeks") {
+      expiry.setDate(expiry.getDate() + number * 7);
+    } else if (validity.unit === "year" || validity.unit === "years") {
+      return addMonthsToDate(expiry, number * 12);
+    } else {
+      return addMonthsToDate(expiry, number);
+    }
+
+    return expiry;
+  };
+
+  const addMonthsToDate = (date, months) => {
+    const expiry = new Date(date);
+    const day = expiry.getDate();
+    expiry.setDate(1);
+    expiry.setMonth(expiry.getMonth() + months);
+    const lastDayOfMonth = new Date(
+      expiry.getFullYear(),
+      expiry.getMonth() + 1,
+      0
+    ).getDate();
+    expiry.setDate(Math.min(day, lastDayOfMonth));
+    return expiry;
+  };
+
   const calculateDates = (pkg, advanceRenewal) => {
     const today = new Date();
     let baseDate = today;
@@ -139,9 +186,7 @@ const UserRechargePackage = () => {
     const start = new Date(baseDate);
     if (advanceRenewal) start.setDate(start.getDate() + 1);
 
-    const expiry = new Date(start);
-    const validityNum = Number(pkg?.validity?.number) || 1;
-    expiry.setMonth(expiry.getMonth() + validityNum);
+    const expiry = addValidityToDate(start, getPackageValidity(pkg));
 
     return {
       startDate: start.toISOString().split("T")[0],
@@ -196,14 +241,10 @@ const UserRechargePackage = () => {
     const proposedStart = new Date(planToRenew.expiryDate);
     proposedStart.setDate(proposedStart.getDate() + 1);
 
-    const proposedExpiry = new Date(proposedStart);
-    const validityNum = Number(assignedPkg.validity?.number) || 1;
-    const unit = assignedPkg.validity?.unit?.toLowerCase() || 'month';
-
-    if (unit === 'day') proposedExpiry.setDate(proposedExpiry.getDate() + validityNum);
-    else if (unit === 'week') proposedExpiry.setDate(proposedExpiry.getDate() + validityNum * 7);
-    else if (unit === 'month') proposedExpiry.setMonth(proposedExpiry.getMonth() + validityNum);
-    else if (unit === 'year') proposedExpiry.setFullYear(proposedExpiry.getFullYear() + validityNum);
+    const proposedExpiry = addValidityToDate(
+      planToRenew.expiryDate,
+      getPackageValidity(assignedPkg)
+    );
 
     setIsRenew(true);
     setIsAdvanceRenewal(true);
@@ -622,7 +663,9 @@ const UserRechargePackage = () => {
                     <input
                       type="text"
                       className="flex-1 border border-gray-300 rounded px-3 py-1.5 bg-gray-100"
-                      value={`${selectedPackage?.validity?.number || ""} ${selectedPackage?.validity?.unit || ""}`}
+                      value={selectedPackage
+                        ? `${getPackageValidity(selectedPackage).number} ${getPackageValidity(selectedPackage).unit}`
+                        : ""}
                       readOnly
                     />
                   </div>

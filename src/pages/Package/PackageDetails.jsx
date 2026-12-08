@@ -147,34 +147,35 @@ export default function PackageDetails() {
         <div className="grid grid-cols-1 md:grid-cols-2">
           <Row label="Name" value={pkg.name} />
           <Row label="Description" value={pkg.description} />
-          <Row label="Type of Plan" value={pkg.typeOfPlan} />
-          <Row label="Category of Plan" value={pkg.categoryOfPlan} />
-          <Row label="Bill Type" value={pkg.billType} />
+          {/* <Row label="Type of Plan" value={pkg.typeOfPlan} /> */}
+          {/* <Row label="Category of Plan" value={pkg.categoryOfPlan} /> */}
+          {/* <Row label="Bill Type" value={pkg.billType} /> */}
           <Row
             label="Validity"
             value={
-              pkg.validity
-                ? `${pkg.validity.number} ${pkg.validity.unit}(s)`
-                : "—"
+              pkg.billingTypeId?.name ||
+              (pkg.validity?.number
+                ? `${pkg.validity.number} ${pkg.validity.unit || ""}(s)`.trim()
+                : "—")
             }
           />
           <Row label="Base Price" value={pkg.basePrice} />
           <Row label="Offer Price" value={pkg.offerPrice} />
           {/* <Row label="SAC Code" value={pkg.sacCode} /> */}
-          <Row
+          {/* <Row
             label="From Date"
             value={
               pkg.fromDate ? new Date(pkg.fromDate).toLocaleDateString() : "—"
             }
-          />
-          <Row label="servertype" value={pkg.servertype} />
+          /> */}
+          {/* <Row label="servertype" value={pkg.servertype} /> */}
           <Row label="packageID" value={pkg.packageID} />
-          <Row
+          {/* <Row
             label="To Date"
             value={
               pkg.toDate ? new Date(pkg.toDate).toLocaleDateString() : "—"
             }
-          />
+          /> */}
           <Row label="Status" value={pkg.status === "active" ? "Active" : "Inactive"} />
           <Row label="Package Available" value={pkg.packageAvailable ? "Yes" : "No"} />
           <Row label="Offer Package" value={pkg.offerPackage ? "Yes" : "No"} />

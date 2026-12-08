@@ -126,20 +126,22 @@ export default function BillingTypeList() {
           onSubmit={handleSubmit}
           className="mb-6 rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
         >
-          <label htmlFor="billing-type-name" className="mb-2 block text-sm font-medium text-gray-700">
-            Billing Type Name
-          </label>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <input
-              id="billing-type-name"
-              type="text"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              maxLength={100}
-              required
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm sm:max-w-md"
-              placeholder="Enter billing type name"
-            />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div>
+              <label htmlFor="billing-type-name" className="mb-2 block text-sm font-medium text-gray-700">
+                Billing Type Name
+              </label>
+              <input
+                id="billing-type-name"
+                type="text"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={100}
+                required
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm sm:max-w-md"
+                placeholder="Enter billing type name"
+              />
+            </div>
             <button
               type="submit"
               disabled={saving}
