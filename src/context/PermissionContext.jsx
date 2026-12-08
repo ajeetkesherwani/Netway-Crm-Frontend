@@ -25,6 +25,10 @@ export const PermissionProvider = ({ children }) => {
     setToken(newToken);
   };
 
+  const updateUser = (userData) => {
+    setUser(userData);
+  };
+
   // ✅ Update permissions (in memory only)
   const updatePermissions = (roleData = {}) => {
     const roleConfig = roleData.roleConfig || {};
@@ -117,6 +121,7 @@ export const PermissionProvider = ({ children }) => {
       permissions,
       loading,
       saveToken,
+      updateUser,
       updatePermissions,
       clearPermissions,
     }),

@@ -4,9 +4,20 @@ import { Dropdown } from "../ui/dropdown/Dropdown";
 import { Link } from "react-router";
 import { logout  } from "../../utils/auth";
 import { useNavigate } from "react-router-dom";
+import { usePermission } from "../../context/PermissionContext";
 
 export default function UserDropdown() {
   const navigate = useNavigate();
+  const { user } = usePermission();
+  const accountType = String(user?.accountType || user?.employee?.type || "").toLowerCase();
+  const roleName = typeof user?.role === "string" ? user.role : user?.role?.roleName;
+  const isAdminOrStaff = ["admin", "staff"].includes(accountType);
+  const displayName = accountType === "admin"
+    ? "Admin"
+    : accountType === "staff"
+      ? user?.email || "Staff"
+      : roleName || user?.name || "User";
+  const email = user?.email || user?.employee?.email || "";
   const handleLogout = () => {
     console.log('Logging out...');
     logout();
@@ -31,7 +42,7 @@ export default function UserDropdown() {
           <img src="/images/user/owner.jpg" alt="User" />
         </span>
 
-        <span className="block mr-1 font-medium text-theme-sm">Admin</span>
+        <span className="block mr-1 max-w-[220px] truncate font-medium text-theme-sm">{displayName}</span>
         <svg
           className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 ${
             isOpen ? "rotate-180" : ""
@@ -59,11 +70,13 @@ export default function UserDropdown() {
       >
         <div>
           <span className="block font-medium text-gray-700 text-theme-sm dark:text-gray-400">
-            Musharof Chowdhury
+            {user?.name || user?.staffName || user?.adminName || displayName}
           </span>
-          <span className="mt-0.5 block text-theme-xs text-gray-500 dark:text-gray-400">
-            randomuser@pimjo.com
-          </span>
+          {email && (
+            <span className="mt-0.5 block break-all text-theme-xs text-gray-500 dark:text-gray-400">
+              {email}
+            </span>
+          )}
         </div>
 
         <ul className="flex flex-col gap-1 pt-4 pb-3 border-b border-gray-200 dark:border-gray-800">
@@ -92,7 +105,7 @@ export default function UserDropdown() {
               Edit profile
             </DropdownItem>
           </li>
-          <li>
+          {!isAdminOrStaff && <li>
             <DropdownItem
               onItemClick={closeDropdown}
               tag="a"
@@ -116,8 +129,8 @@ export default function UserDropdown() {
               </svg>
               Account settings
             </DropdownItem>
-          </li>
-          <li>
+          </li>}
+          {!isAdminOrStaff && <li>
             <DropdownItem
               onItemClick={closeDropdown}
               tag="a"
@@ -141,7 +154,7 @@ export default function UserDropdown() {
               </svg>
               Support
             </DropdownItem>
-          </li>
+          </li>}
         </ul>
         <Link
           to="/signin"

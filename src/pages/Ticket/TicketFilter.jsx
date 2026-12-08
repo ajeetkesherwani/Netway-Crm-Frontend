@@ -5,6 +5,7 @@ import { getLcos } from "../../service/lco";
 import { getRetailers } from "../../service/retailer";
 import { getZones, getAllSubZones } from "../../service/apiClient";
 import { getCategoryList } from "../../service/category";
+import { getStaffList } from "../../service/ticket";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import SelectorWithSearchAndPagination from "../../components/SelectorWithSearchAndPagination";
@@ -43,6 +44,7 @@ export default function TicketFilter({ setSearchParams }) {
   const [selectedZone, setSelectedZone] = useState(null);
   const [selectedSubZone, setSelectedSubZone] = useState(null);
   const [resolvedBy, setResolvedBy] = useState("");
+  const [staffList, setStaffList] = useState([]);
   const [serverType, setServerType] = useState("");
 
   /* ───────────── FETCH DATA ───────────── */
@@ -52,6 +54,24 @@ export default function TicketFilter({ setSearchParams }) {
     getZones().then((res) => setZones(res?.data || res || []));
     getCategoryList().then((res) => setCatagoryes(res?.data || []));
     getAllSubZones().then((res) => setSubZones(res?.data || []));
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    getStaffList()
+      .then((res) => {
+        if (isMounted) {
+          setStaffList(Array.isArray(res?.data) ? res.data : []);
+        }
+      })
+      .catch((err) => {
+        console.error("Error fetching staff list:", err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   /* ───────────── OUTSIDE CLICK CLOSE ───────────── */
@@ -519,13 +539,28 @@ export default function TicketFilter({ setSearchParams }) {
           <label className="block text-sm font-medium text-gray-700 mb-1">
             Resolved By
           </label>
-          <input
-            type="text"
+          <select
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
             value={resolvedBy}
             onChange={(e) => setResolvedBy(e.target.value)}
-            placeholder="Type name (Admin / Reseller / LCO / Staff)"
-          />
+          >
+            <option value="">All Staff</option>
+            {staffList.map((staff) => {
+              const staffName =
+                staff.staffName ||
+                staff.fullName ||
+                staff.name ||
+                staff.userName ||
+                staff.username ||
+                staff._id;
+
+              return (
+                <option key={staff._id || staffName} value={staffName}>
+                  {staffName}
+                </option>
+              );
+            })}
+          </select>
         </div>
 
  {/* Server Type */}

@@ -31,7 +31,7 @@ import { usePermission } from "../context/PermissionContext";
 const BASE_URL = import.meta.env.VITE_BASE_URL;
 
 export const useLogin = () => {
-    const { saveToken, updatePermissions } = usePermission();
+    const { saveToken, updateUser, updatePermissions } = usePermission();
 
     const login = async (payload) => {
         try {
@@ -56,6 +56,7 @@ export const useLogin = () => {
                 } else if (result.token) {
                     // ✅ Save token persistently
                     saveToken(result.token);
+                    updateUser(result.data?.user || result.user || null);
 
                     // ✅ Try extracting permissions dynamically from all possible locations
                     let permissions = {};
@@ -97,7 +98,7 @@ export const useLogin = () => {
 };
 
 export const useVerifyOtp = () => {
-    const { saveToken, updatePermissions } = usePermission();
+    const { saveToken, updateUser, updatePermissions } = usePermission();
 
     const verifyOtp = async (payload) => {
         try {
@@ -115,6 +116,7 @@ export const useVerifyOtp = () => {
             if (isSuccess && result.token) {
                 // ✅ Save token persistently
                 saveToken(result.token);
+                updateUser(result.data?.user || result.user || null);
 
                 // ✅ Try extracting permissions dynamically from all possible locations
                 let permissions = {};
