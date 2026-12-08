@@ -360,7 +360,7 @@ export default function ManageLead() {
               className="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
-          <div>
+          {/* <div>
             <label className="block text-xs font-semibold text-gray-600 mb-1">Server</label>
             <input
               type="text"
@@ -369,7 +369,7 @@ export default function ManageLead() {
               onChange={(e) => setServer(e.target.value)}
               className="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
-          </div>
+          </div> */}
           <div>
             <label className="block text-xs font-semibold text-gray-600 mb-1">Created By</label>
             <input

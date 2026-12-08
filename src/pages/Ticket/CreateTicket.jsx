@@ -681,7 +681,7 @@ export default function TicketCreate() {
         </div>
 
         {/* Server Type */}
-        <div>
+        {/* <div>
           <label className="block font-medium">Server Type</label>
           <input 
             type="text" 
@@ -691,7 +691,7 @@ export default function TicketCreate() {
             className="border p-2 w-full rounded" 
             placeholder="Enter Server Type"
           />
-        </div>
+        </div> */}
 
         {/* Assign To */}
         <div>

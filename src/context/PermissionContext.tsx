@@ -205,6 +205,7 @@ export interface PermissionContextType {
   permissions: Record<string, any>;
   loading: boolean;
   saveToken: (token: string) => void;
+  updateUser: (user: Record<string, unknown> | null) => void;
   updatePermissions: (data: any) => void;
   clearPermissions: () => void;
 }
@@ -222,6 +223,7 @@ const PermissionContext = createContext<PermissionContextType>({
   permissions: {},
   loading: false,
   saveToken: () => {},
+  updateUser: () => {},
   updatePermissions: () => {},
   clearPermissions: () => {},
 });
@@ -243,6 +245,10 @@ export const PermissionProvider = ({ children }: PermissionProviderProps) => {
     console.log("💾 Token saved:", newToken);
     localStorage.setItem("token", newToken);
     setToken(newToken);
+  };
+
+  const updateUser = (userData: Record<string, unknown> | null) => {
+    setUser(userData);
   };
 
   const updatePermissions = (roleData: any = {}) => {
@@ -330,6 +336,7 @@ export const PermissionProvider = ({ children }: PermissionProviderProps) => {
       permissions,
       loading,
       saveToken,
+      updateUser,
       updatePermissions,
       clearPermissions,
     }),

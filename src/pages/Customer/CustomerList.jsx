@@ -396,8 +396,7 @@ export default function UserList() {
               <thead className="bg-gray-100">
                 <tr>
                   <th className="border border-gray-200 px-[2px] py-[2px] text-left">S.No</th>
-                  <th className="border border-gray-200 px-[2px] py-[2px] text-left">Name</th>
-                  <th className="border border-gray-200 px-[2px] py-[2px] text-left">Email</th>
+                  <th className="w-[140px] border border-gray-200 px-[2px] py-[2px] text-left">Name</th>
                   <th className="border border-gray-200 px-[2px] py-[2px] text-left">Phone</th>
                   <th className="border border-gray-200 px-[2px] py-[2px] text-left">Current Plan</th>
                   <th className="border border-gray-200 px-[2px] py-[2px] text-left">Expiry Date</th>
@@ -427,12 +426,18 @@ export default function UserList() {
                           : () => navigate(`/user/profile/${user._id}`)
                       }
                     >
-                      {user.generalInformation?.name}
+                      <span
+                        className="block max-w-[140px] truncate"
+                        title={[user.generalInformation?.username, user.generalInformation?.name]
+                          .filter(Boolean)
+                          .join(" / ")}
+                      >
+                        {[user.generalInformation?.username, user.generalInformation?.name]
+                          .filter(Boolean)
+                          .join(" / ")}
+                      </span>
                     </td>
 
-                    <td className="border border-gray-200 px-[2px] py-[2px]">
-                      {user.generalInformation?.email}
-                    </td>
                     <td className="border border-gray-200 px-[2px] py-[2px]">
                       {user.generalInformation?.phone}
                     </td>

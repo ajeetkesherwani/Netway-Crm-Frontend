@@ -10,7 +10,6 @@ import { getAllPackageList } from "../../service/package";
 import { assignPackageToUser } from "../../service/userPackage";
 import DatePicker from "react-datepicker";
 import { characterValidate } from "../../validations/characterValidate";
-import { emailValidate } from "../../validations/emailValidate";
 import { mobileValidate } from "../../validations/mobileValidate";
 import { checkAlternateSameAsMobile } from "../../validations/validateAlternateMobile";
 import { pincodeValidate } from "../../validations/pincodeValidate";
@@ -531,11 +530,6 @@ export default function CreateUser() {
       errors["customer.UserId"] = "User ID is required";
     }
 
-    // 3. Email
-    if (!formData.customer.email?.trim()) {
-      errors["customer.email"] = "Email is required";
-    }
-
     // 4. Mobile No
     if (!formData.customer.mobile?.trim()) {
       errors["customer.mobile"] = "Mobile Number is required";
@@ -893,7 +887,7 @@ export default function CreateUser() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium">Email <span className="text-red-500">*</span></label>
+              <label className="block text-sm font-medium">Email (optional)</label>
               <input
                 type="email"
                 value={formData.customer.email}

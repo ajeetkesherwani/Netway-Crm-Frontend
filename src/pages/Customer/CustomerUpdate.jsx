@@ -787,12 +787,6 @@ export default function CustomerUpdate() {
       return;
     }
 
-    // 3. Email
-    if (!formData.customer.email?.trim()) {
-      toast.error("Email is required");
-      return;
-    }
-
     // 4. Mobile No
     if (!formData.customer.mobile?.trim()) {
       toast.error("Mobile Number is required");
@@ -1050,7 +1044,7 @@ export default function CustomerUpdate() {
               />
             </div>
             <div>
-              <label>Email <span className="text-red-500">*</span></label>
+              <label>Email (optional)</label>
               <input
                 type="email"
                 value={formData.customer.email}
@@ -1058,7 +1052,6 @@ export default function CustomerUpdate() {
                   setFieldValue("customer.email", e.target.value)
                 }
                 className="mt-1 p-2 border rounded w-full"
-                required
               />
             </div>
             <div>
